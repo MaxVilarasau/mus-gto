@@ -29,7 +29,7 @@
   }
   function globo(k) {
     const g = $('#e-globo'), b = $(`#e-filas [data-f="${k}"]`); if (!g || !b) return; const T = E.nodo === 0 ? ABRE : E.nodo === 4 ? RESP.slice(0, 2) : RESP, d = datos[k], m = d.ev.indexOf(Math.max(...d.ev));
-    g.innerHTML = `<b>${d.n}</b><table>${T.map((x, i) => `<tr><td><i style="background:${x[1]}"></i>${x[0]}</td><td>${U.pct(d.fr[i], 0)}</td><td>${i === m ? 'Lo mejor' : d.pierde[i] < .05 ? 'Igual' : '−' + U.tantos(d.pierde[i])}</td></tr>`).join('')}</table>`;
+    g.innerHTML = `<b>${d.n}</b><table>${T.map((x, i) => `<tr><td><i style="background:${x[1]}"></i>${x[0]}</td><td>${U.pct(d.fr[i], 0)}</td><td>${i === m ? 'Lo mejor' : d.pierde[i] < .05 ? 'Igual' : U.menos(d.pierde[i])}</td></tr>`).join('')}</table>`;
     g.hidden = false; const alto = $('#e-filas').offsetHeight, y = b.offsetTop + b.offsetHeight + 4; g.style.top = (y + g.offsetHeight > alto + 40 ? b.offsetTop - g.offsetHeight - 4 : y) + 'px'; $$('.fila-e').forEach(x => x.classList.toggle('viva', x === b));
   }
   const fuera = () => { const g = $('#e-globo'); if (g) g.hidden = true; $$('.fila-e').forEach(x => x.classList.remove('viva')); };

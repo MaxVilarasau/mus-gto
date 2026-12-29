@@ -22,6 +22,7 @@
     },
     // diferencia en tantos, en palabras; a partir de 5 ya no aporta nada afinar
     tantos(x) { x = Math.abs(x); const t = n1.format(x); return x > 5 ? 'más de 5 tantos' : t + (t === '1,0' ? ' tanto' : ' tantos'); },
+    menos: x => x > 5 ? '−5 o más' : '−' + U.tantos(x),
     azar: n => Math.floor(Math.random() * n),
     baraja() { const b = []; for (const p of 'oceb') for (const n of [1, 2, 3, 4, 5, 6, 7, 10, 11, 12]) b.push({ n, p }); return b; },
     reparte() { const b = U.baraja(), m = []; for (let i = 0; i < 4; i++) m.push(b.splice(U.azar(b.length), 1)[0]); return U.ordena(m); },
