@@ -1,0 +1,32 @@
+/* Portada: una mano de verdad, con la respuesta del modelo */
+(function () {
+  'use strict';
+  const $ = s => document.querySelector(s), mano = $('#mano'), preg = $('#pregunta'), acc = $('#acciones');
+  // la primera mano está elegida; las siguientes salen de la baraja
+  let sit = { m: [{ n: 12, p: 'c' }, { n: 3, p: 'e' }, { n: 7, p: 'b' }, { n: 6, p: 'o' }], pos: 3, nos: 23, ellos: 31 };
+  const DICHO = ['Eres mano y hablas primero.', 'Vas segundo y la mano ha dado mus.', 'Vas tercero: tu compañero y el segundo han dado mus.', 'Eres postre y los otros tres han dado mus.'];
+  function pinta() {
+    mano.innerHTML = sit.m.map(U.carta).join('');
+    const t = sit.nos === sit.ellos ? `Vais a ${sit.nos} iguales.` : `Vais ${sit.nos} a ${sit.ellos}.`;
+    preg.innerHTML = `<p>${t} ${DICHO[sit.pos]}<br><strong>¿Qué dices?</strong></p>`;
+    acc.innerHTML = '<button class="boton blanco dicho" data-v="mus">Mus</button><button class="boton blanco dicho" data-v="corto">Corto</button>';
+  }
+  async function responde(v) {
+    acc.querySelectorAll('button').forEach(b => { b.disabled = true; });
+    try {
+      const t = await Motor.tabla(sit.pos, sit.nos, sit.ellos), r = Motor.valorar(t, U.rangos(sit.m), sit.nos, sit.ellos), L = v === 'corto' ? -r.tantos : r.tantos;
+      const mejor = r.dif > 0 ? 'cortar' : 'dar mus', a = Math.max(r.cortar, r.mus), b = Math.min(r.cortar, r.mus);
+      let s; if (Math.abs(r.tantos) <= .1) s = `Da casi lo mismo: con esta mano ganáis el juego el ${U.pct(a)} de las veces cortes o no.`;
+      else s = `${L <= 0 ? 'Bien dicho.' : 'El modelo no lo ve así.'} Lo mejor es ${mejor}: ganáis el juego el ${U.pct(a)} de las veces, frente al ${U.pct(b)} si ${r.dif > 0 ? 'das mus' : 'cortas'}. La diferencia equivale a ${U.tantos(r.tantos)}.`;
+      if (r.dif <= 0 && Math.abs(r.tantos) > .1) s += r.mejor.guarda.length ? ` Guarda ${U.nombra(r.mejor.guarda)}.` : ' Y tira las cuatro.';
+      preg.innerHTML = `<p>${s}</p>`;
+      acc.innerHTML = '<button class="boton blanco" data-v="otra">Otra mano</button><a class="boton" href="jugar.html">Entrenar</a>'; acc.querySelector('button').focus({ preventScroll: true });
+    } catch (e) { preg.innerHTML = `<p>${e.message}. Recarga la página para intentarlo otra vez.</p>`; acc.innerHTML = '<button class="boton blanco" onclick="location.reload()">Recargar</button>'; }
+  }
+  acc.addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b || !b.dataset.v) return;
+    if (b.dataset.v !== 'otra') return responde(b.dataset.v);
+    const F = [[0, 0], [12, 9], [18, 25], [23, 31], [28, 28], [33, 29], [36, 30], [35, 37]], [x, y] = F[U.azar(F.length)]; sit = { m: U.reparte(), pos: U.azar(4), nos: x, ellos: y }; pinta();
+  });
+  pinta();
+})();
