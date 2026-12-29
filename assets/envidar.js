@@ -42,5 +42,5 @@
   for (const k of ['nos', 'ellos']) $('#e-' + k).addEventListener('input', e => { const v = parseInt(e.target.value, 10); if (v >= 0 && v <= 39) { E[k] = v; pinta(); } });
   const caja = $('#e-filas'); caja.addEventListener('pointerover', e => { const b = e.target.closest('[data-f]'); if (b && e.pointerType === 'mouse') globo(b.dataset.f); }); caja.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') fuera(); });
   caja.addEventListener('click', e => { const b = e.target.closest('[data-f]'); if (b) globo(b.dataset.f); }); caja.addEventListener('focusin', e => { const b = e.target.closest('[data-f]'); if (b && b.matches(':focus-visible')) globo(b.dataset.f); }); caja.addEventListener('focusout', fuera);
-  mando(); pinta();
+  mando(); pinta().then(U.salto);
 })();

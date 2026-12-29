@@ -36,8 +36,11 @@
       const c = new Array(8).fill(0); r.forEach(x => c[x]++); const o = [];
       for (let k = 7; k >= 0; k--) if (c[k]) o.push((c[k] === 1 && k === 5 ? 'una' : C[c[k]]) + ' ' + N[k][c[k] > 1 ? 1 : 0]); return U.lista(o);
     },
+    // al entrar con #sección, los gráficos se pintan después y mueven la página: se vuelve a colocar si nadie la ha tocado
+    salto() { if (U.tocado || !location.hash) return; const e = document.getElementById(location.hash.slice(1)); if (e) e.scrollIntoView({ behavior: 'instant' }); },
     guarda(o, media) { try { localStorage.setItem(o, JSON.stringify(media)); } catch (e) { /* sin almacenamiento, no pasa nada */ } },
     lee(o) { try { return JSON.parse(localStorage.getItem(o)); } catch (e) { return null; } },
   };
+  for (const e of ['wheel', 'touchstart', 'keydown', 'pointerdown']) addEventListener(e, () => { U.tocado = true; }, { once: true, passive: true });
   g.U = U;
 })(window);

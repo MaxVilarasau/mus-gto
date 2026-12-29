@@ -64,5 +64,5 @@
     else { q = (n - 1) / (2 * n + a + b); t = `Quiere si crees que tu pareja gana el lance al menos ese porcentaje de las veces. ${con ? 'Pesa poco porque, si no quieres, regalas también lo que valen sus ' + (l === 'pares' ? 'pares' : l === 'juego' ? 'juegos' : 'tantos del punto') + '.' : n === 2 ? 'Es decir, una de cada cuatro.' : ''}`.trim(); }
     $('#p-q').textContent = U.pct(q, q * 100 % 1 > .04 && q * 100 % 1 < .96 ? 1 : 0); $('#p-t').textContent = t;
   }
-  Motor.cargar().then(() => { calcula(); apila(); $$('.precio input, .precio select').forEach(e => e.addEventListener('input', precio)); precio(); }).catch(e => { $('#resumen').textContent = e.message + '. Recarga la página para intentarlo otra vez.'; });
+  Motor.cargar().then(() => { calcula().then(U.salto); apila(); $$('.precio input, .precio select').forEach(e => e.addEventListener('input', precio)); precio(); }).catch(e => { $('#resumen').textContent = e.message + '. Recarga la página para intentarlo otra vez.'; });
 })();
