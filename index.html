@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Mus GTO: el equilibrio de Nash aplicado al mus</title>
+<meta name="description" content="Cuándo cortar, qué cartas guardar y cuánto envidar, calculado como en el póker: 330 manos, cuatro posiciones y cualquier marcador sobre 40 tantos, con 8 reyes.">
+<link rel="canonical" href="https://maxvilarasau.github.io/mus-gto/">
+<meta name="theme-color" content="#0b5d45">
+<meta property="og:type" content="website"><meta property="og:locale" content="es_ES"><meta property="og:site_name" content="Mus GTO">
+<meta property="og:title" content="Mus GTO: el equilibrio de Nash aplicado al mus"><meta property="og:description" content="Cuándo cortar, qué cartas guardar y cuánto envidar, calculado como en el póker: 330 manos, cuatro posiciones y cualquier marcador sobre 40 tantos, con 8 reyes."><meta property="og:url" content="https://maxvilarasau.github.io/mus-gto/"><meta property="og:image" content="https://maxvilarasau.github.io/mus-gto/assets/og.png"><meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="assets/icono.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="assets/icono-180.png">
+<link rel="preload" href="assets/fuentes/ibarra.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="assets/estilo.css">
+</head>
+<body data-palo="oros" class="inicio">
+<header class="cabecera"><a class="marca" href="index.html">Mus GTO</a><nav class="nav" aria-label="Secciones"><a href="index.html" data-icono="oros" aria-current="page">Acerca de</a><a href="recursos.html" data-icono="copas">Recursos</a><a href="jugar.html" data-icono="espadas">Jugar</a><a href="mas.html" data-icono="bastos">Más</a></nav></header>
+<main>
+<section class="mesa" aria-label="Una mano de mus">
+  <div class="tapada arriba" data-cartas="x x x x" aria-hidden="true"></div><div class="tapada izq" data-cartas="x x x x" aria-hidden="true"></div><div class="tapada der" data-cartas="x x x x" aria-hidden="true"></div>
+  <h1>Mus GTO</h1>
+  <p class="lema">El equilibrio de Nash aplicado al mus, a 40 tantos y con 8 reyes</p>
+  <div class="pregunta" id="pregunta" aria-live="polite"></div>
+  <div class="mano4" id="mano"></div>
+  <div class="acciones fila centro" id="acciones"></div>
+</section>
+<div class="envoltorio">
+<article class="pliego lectura">
+  <h2>Qué es esto</h2>
+  <p class="entrada">En el póker hace años que se estudia cómo jugaría alguien a quien no se le pudiera ganar a la larga. A esa forma de jugar se la llama GTO, <i lang="en">game theory optimal</i>. En teoría de juegos tiene otro nombre: equilibrio de Nash.</p>
+  <p>Esta web hace la misma pregunta sobre el mus. Un programa ha calculado, para cada mano posible, cada sitio en la mesa y cada marcador, si conviene cortar o dar mus, qué cartas guardar y cuánto envidar en cada lance.</p>
+  <div class="tabla"><table><thead><tr><th scope="col">En el póker</th><th scope="col">En el mus</th></tr></thead><tbody>
+    <tr><th scope="row">Rango: las manos con las que juegas</th><td>Las 330 manos distintas que pueden salir con 8 reyes y 8 ases</td></tr>
+    <tr><th scope="row">Posición: del primero al botón</th><td>Mano, segundo, tercero y postre</td></tr>
+    <tr><th scope="row">EV: lo que ganas de media</th><td>La probabilidad de ganar el juego desde el marcador que haya, sobre 40</td></tr>
+    <tr><th scope="row">Tamaño de la apuesta</th><td>Cuánto envidas: 2, 5 o 10 tantos</td></tr>
+    <tr><th scope="row">All-in</th><td>Órdago</td></tr></tbody></table></div>
+  <p>En <a href="recursos.html">Recursos</a> están las reglas y toda la teoría, con los rangos completos. En <a href="jugar.html">Jugar</a> recibes cuatro cartas, un sitio y un marcador, juegas la mano entera y el modelo te pone nota.</p>
+</article>
+<article class="pliego lectura">
+  <h2>Por qué en el mus no hay un GTO puro</h2>
+  <p>En el póker de uno contra uno el equilibrio trae garantía: quien lo juega no pierde a la larga, haga lo que haga el otro, y hay algoritmos que llegan hasta él. En el mus esa garantía se rompe por cuatro sitios.</p>
+  <h3>Se juega por parejas</h3>
+  <p>Tu compañero gana y pierde contigo, pero no ves sus cartas. Con dos equipos en esa situación, jugar un equilibrio deja de asegurar nada, y calcular el mejor plan de pareja se vuelve inabordable en cuanto el juego crece un poco.</p>
+  <h3>Se habla y hay señas</h3>
+  <p>El reglamento admite la conversación y una lista de señas. Una estrategia completa tendría que decir también cuándo pasarlas, cuándo taparlas y qué creerse de lo que dicen los demás.</p>
+  <h3>El marcador cambia el juego</h3>
+  <p>Un tanto al empezar vale poco; a 39 iguales vale el juego entero. Y un órdago puede acabarlo en cualquier lance. No hay un equilibrio, hay uno distinto para cada uno de los 1.600 marcadores posibles.</p>
+  <h3>Las posibilidades no se acaban</h3>
+  <p>Son cuatro lances seguidos, los envites no tienen tope y puede haber un mus detrás de otro. Para poder calcular hay que recortar.</p>
+  <p>Al póker le pasa algo parecido en cuanto se sientan tres: los programas juegan muy bien, pero nadie puede demostrar que lo suyo sea un equilibrio con garantías.</p>
+</article>
+<article class="pliego lectura">
+  <h2>La aproximación de Max Vilarasau Serra</h2>
+  <p>Lo que encontrarás aquí, por tanto, no es «el» GTO del mus. Es la aproximación de Max Vilarasau Serra: un mus algo simplificado, con los supuestos a la vista, resuelto con la misma familia de algoritmos que usan los programas de póker.</p>
+  <p>Las reglas son las del reglamento de La Federación de Mus. Las simplificaciones principales son tres: nadie pasa señas, los envites son de 2, 5 o 10 tantos o de órdago, y después de dos descartes se juega. Todo está contado en <a href="gto.html#calculo">cómo se ha calculado</a>.</p>
+  <p class="fila" style="margin-top:1.4em"><a class="boton" href="jugar.html">Ponerme a prueba</a><a class="boton linea" href="gto.html#rangos">Ver los rangos</a></p>
+</article>
+</div>
+</main>
+<footer class="pie"><span>Mus GTO, un proyecto de Max Vilarasau Serra</span><nav aria-label="Pie"><a href="reglas.html">Reglas</a><a href="gto.html">GTO</a><a href="mas.html#aviso">Aviso</a><a href="mas.html#contacto">Contacto</a></nav></footer>
+<script src="assets/naipes.js"></script><script src="assets/motor.js"></script><script src="assets/comun.js"></script><script src="assets/portada.js"></script>
+</body>
+</html>
