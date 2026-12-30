@@ -1,11 +1,11 @@
 /* Mus GTO. Resuelve los envites en directo: con lo que se sabe de cada uno (quién ha dado mus, quién ha cortado, cuántas cartas ha pedido,
    cuántas quedan en el mazo y qué ha envidado), calcula qué haría cada mano y lo que vale cada opción. Las cuentas las hace el mismo código C++ del modelo, en mus.wasm. */
 'use strict';
-importScripts('motor.js?v=7');
+importScripts('motor.js?v=8');
 const NH = 330, MC = 360, MK = 120, LAM = .4, TOPE = .03, ITER = [120, 120, 400, 1500, 500], ORD = 99; let e, V, S = null, listo;
 const mem = (T, k, n) => new T(e.memory.buffer, e.dir(k), n);
 async function inicia({ W }) {
-  const r = await fetch(new URL('mus.wasm?v=7', self.location.href)); if (!r.ok) throw new Error('No se ha podido cargar el motor de envites (' + r.status + ')');
+  const r = await fetch(new URL('mus.wasm?v=8', self.location.href)); if (!r.ok) throw new Error('No se ha podido cargar el motor de envites (' + r.status + ')');
   e = (await WebAssembly.instantiate(await r.arrayBuffer(), {})).instance.exports; e.inicia();
   V = { W: mem(Float32Array, 0, 1600), b: mem(Float32Array, 1, 4 * NH), val: mem(Float32Array, 2, 4 * NH), sig: mem(Float32Array, 3, 700 * MC), ev: mem(Float32Array, 4, 700 * MC), zz: mem(Int16Array, 7, 8), ss: mem(Int16Array, 8, 8), ent: mem(Float32Array, 9, 100 * NH), toca: mem(Float32Array, 24, 100), sale: mem(Float32Array, 25, 100), monton: mem(Float32Array, 20, 32), vd: mem(Float32Array, 10, 16), mazo: mem(Float32Array, 11, 8), Pn: mem(Float32Array, 12, 4 * 5 * NH), mu: mem(Float32Array, 13, 4 * NH), prob: mem(Float32Array, 17, NH), rem: mem(Float32Array, 19, NH * NH), pz: mem(Uint8Array, 21, 8), ps: mem(Uint8Array, 22, 8), cl: mem(Int16Array, 5, 5 * NH), lp: mem(Float32Array, 23, 700 * MK), net: mem(Float32Array, 26, 4 * NH * 4) };
   V.W.set(W);

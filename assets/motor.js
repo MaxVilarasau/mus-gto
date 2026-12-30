@@ -52,7 +52,7 @@
   const M = { MANOS, PROB, CNT, PTS, LETRA, id, rango, rasgos, descartes, comb, cuenta, idx: null };
   const raiz = (typeof document !== 'undefined' && document.currentScript ? document.currentScript.src : location.href).replace(/[^/]*$/, ''), base = raiz + 'datos/';
   const falla = r => { if (!r.ok) throw new Error('No se han podido cargar los datos (' + r.status + ')'); return r; };
-  let listo; M.cargar = () => listo || (listo = fetch(base + 'modelo.json?v=7').then(r => falla(r).json()).then(j => { M.idx = j; return j; }).catch(e => { listo = null; throw e; }));
+  let listo; M.cargar = () => listo || (listo = fetch(base + 'modelo.json?v=8').then(r => falla(r).json()).then(j => { M.idx = j; return j; }).catch(e => { listo = null; throw e; }));
 
   // probabilidad de que la pareja mano gane el juego con el tanteo x (mano) - y (postre), al repartir
   M.W = (x, y) => x >= 40 ? 1 : y >= 40 ? 0 : M.idx.W[x][y];
@@ -64,7 +64,7 @@
   // --- tablas por tanteo. Siete estados del mus: 0 con las primeras cartas; 1, 2 y 3 tras un mus, según queden muchas cartas en el mazo o pocas;
   // 4 y 5 tras dos mus, igual; 6 cuando se ha acabado el mazo y se ha vuelto a barajar
   const NE = 7, cache = new Map(), dd = x => String(x).padStart(2, '0'), TA = 4 * NH;
-  const bin = n => { if (!cache.has(n)) cache.set(n, fetch(base + n + '?v=7').then(r => falla(r).arrayBuffer()).then(b => ({ v: new Int16Array(b, 0, 20 * TA), x: new Uint16Array(b, 40 * TA, 416), c: new Uint8Array(b, 40 * TA + 832, 7 * TA), d: new Int8Array(b, 47 * TA + 832, 6 * TA) })).catch(e => { cache.delete(n); throw e; })); return cache.get(n); };
+  const bin = n => { if (!cache.has(n)) cache.set(n, fetch(base + n + '?v=8').then(r => falla(r).arrayBuffer()).then(b => ({ v: new Int16Array(b, 0, 20 * TA), x: new Uint16Array(b, 40 * TA, 416), c: new Uint8Array(b, 40 * TA + 832, 7 * TA), d: new Int8Array(b, 47 * TA + 832, 6 * TA) })).catch(e => { cache.delete(n); throw e; })); return cache.get(n); };
   function tramo(x) { const G = M.idx.G; let i = 0; while (i + 1 < G.length && G[i + 1] <= x) i++; const i2 = Math.min(i + 1, G.length - 1); return [i, i2, i2 > i ? (x - G[i]) / (G[i2] - G[i]) : 0]; }
   // a: tantos de la pareja mano; b: los de la otra. Todo en probabilidad de ganar el juego, por posición y mano
   M.tablas = async function (a, b, corrido) {
@@ -131,7 +131,7 @@
   // --- envites: los resuelve un obrero, para no parar la página
   let ob = null, num = 0; const espera = new Map();
   M.mesa = async function (op, x) {
-    await M.cargar(); if (!ob) { ob = new Worker(raiz + 'obrero.js?v=7'); const cae = m => { espera.forEach(e => e.no(new Error(m))); espera.clear(); ob = null; }; ob.onmessage = ({ data: d }) => { const e = espera.get(d.n); espera.delete(d.n); if (e) d.error ? e.no(new Error(d.error)) : e.si(d.r); }; ob.onerror = () => cae('No se ha podido cargar el motor de envites'); ob.postMessage({ n: 0, op: 'inicia', x: { W: M.idx.W.flat() } }); }
+    await M.cargar(); if (!ob) { ob = new Worker(raiz + 'obrero.js?v=8'); const cae = m => { espera.forEach(e => e.no(new Error(m))); espera.clear(); ob = null; }; ob.onmessage = ({ data: d }) => { const e = espera.get(d.n); espera.delete(d.n); if (e) d.error ? e.no(new Error(d.error)) : e.si(d.r); }; ob.onerror = () => cae('No se ha podido cargar el motor de envites'); ob.postMessage({ n: 0, op: 'inicia', x: { W: M.idx.W.flat() } }); }
     const n = ++num; return new Promise((si, no) => { espera.set(n, { si, no }); ob.postMessage({ n, op, x }); });
   };
 
