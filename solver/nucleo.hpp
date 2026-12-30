@@ -6,6 +6,8 @@ typedef unsigned char u8; typedef signed char i8; typedef short i16;
 namespace mus {
 static const int NH = 330, MK = 120, MS = 3, MC = MK * MS, MA = 9, MXN = 700, MXT = 1100, MXR = 2300, NG = 4, ORD = 99, KP = 42; // MK: fuerzas distintas en un lance; MS: cuánto lleva en los demás lances (flojo, normal, fuerte)
 enum { LG, LC, LP, LJ, LT };                                    // grande, chica, pares, juego, punto
+// Se habla por parejas: la mano, su compañero (el tercero), el segundo y el postre. ORDEN[i] es el sitio que habla en el turno i; como es su propia inversa, también da el turno de cada sitio
+static int ORDEN[4] = {0, 2, 1, 3};
 static const int CNT[8] = {8, 4, 4, 4, 4, 4, 4, 8}, PTS[8] = {1, 4, 5, 6, 7, 10, 10, 10}; // 0 as, 1 cuatro, ... 5 sota, 6 caballo, 7 rey
 EN int comb(int n, int k) { if (k < 0 || k > n) return 0; int r = 1; for (int i = 0; i < k; i++) r = r * (n - i) / (i + 1); return r; }
 
@@ -48,7 +50,7 @@ EN float logf_(float x) { if (x <= 1e-30f) return -69; union { float f; int i; }
 struct Costumbre { float envida[5], paga2, sube, ordago; };     // envida: abrir (grande, chica, pares, juego, punto); paga2: querer un envite de 2; sube: subir en vez de querer; ordago: parte de lo anterior que es órdago
 static const Costumbre COST = {{.07f, .04f, .12f, .20f, .05f}, .42f, .12f, .002f};
 
-// Árbol de apuestas de un lance. Se abre por orden desde la mano; contesta la otra pareja, uno detrás de otro, y se puede subir «prof» veces.
+// Árbol de apuestas de un lance. Se abre por orden, primero la pareja de la mano; contesta la otra pareja, uno detrás de otro, y se puede subir «prof» veces.
 static const float PICO = .14f, COLA = .35f, ALTO = 4.6f;
 EN float brio(float a, float b) { if (b - a < .004f) return (COLA + ALTO * expf_(-(a + b) / 2 / PICO)) / (COLA + ALTO * PICO); return (COLA + ALTO * PICO * (expf_(-a / PICO) - expf_(-b / PICO)) / (b - a)) / (COLA + ALTO * PICO); } // cuánto más se envida, de media, con las manos entre a y b
 EN float agrado(float a, float b, float m, float w) { if (b - a < .004f) return 1 / (1 + expf_(((a + b) / 2 - m) / w)); return 1 - w * (logf_(1 + expf_((b - m) / w)) - logf_(1 + expf_((a - m) / w))) / (b - a); } // cuánto se quiere, de media, entre a y b: sí por delante de m, no por detrás
@@ -58,11 +60,11 @@ struct Arbol {
   int nn, nt, nr, on, nz, ns, prof; i16 z[8], s[8]; Nodo N[MXN]; Fin F[MXT]; i8 dueno[MXR];
   int fin(int tipo, int lado, int st, const i16 *ran) { Fin &f = F[nt]; f.tipo = tipo; f.lado = lado; f.st = st; for (int k = 0; k < 4; k++) f.ran[k] = ran[k]; return -1 - nt++; }
   int nuevo(int pl, int tipo, const i16 *ran, int na) { Nodo &n = N[nn]; n.pl = pl; n.tipo = tipo; n.na = na; for (int k = 0; k < 4; k++) n.ran[k] = ran[k]; n.r0 = nr; for (int k = 0; k < na; k++) dueno[nr + k] = pl; nr += na; return nn++; }
-  int abre(int i, const i16 *ran) {
-    while (i < 4 && !(on >> i & 1)) i++; if (i == 4) return fin(0, 0, 0, ran);
-    int me = nuevo(i, 0, ran, 1 + nz); i16 r[4]; for (int k = 0; k < 4; k++) r[k] = ran[k]; N[me].cant[0] = 0; N[me].si = N[me].no = 0; N[me].base = i;
-    r[i] = N[me].r0; int h = abre(i + 1, r); N[me].hijo[0] = h;
-    for (int x = 0; x < nz; x++) { r[i] = N[me].r0 + 1 + x; N[me].cant[1 + x] = z[x]; h = contesta(i, (i + 1) & 3, 0, 1, z[x], prof, r); N[me].hijo[1 + x] = h; }
+  int abre(int i, const i16 *ran) { // i: turno
+    while (i < 4 && !(on >> ORDEN[i] & 1)) i++; if (i == 4) return fin(0, 0, 0, ran);
+    const int p = ORDEN[i], me = nuevo(p, 0, ran, 1 + nz); i16 r[4]; for (int k = 0; k < 4; k++) r[k] = ran[k]; N[me].cant[0] = 0; N[me].si = N[me].no = 0; N[me].base = p;
+    r[p] = N[me].r0; int h = abre(i + 1, r); N[me].hijo[0] = h;
+    for (int x = 0; x < nz; x++) { r[p] = N[me].r0 + 1 + x; N[me].cant[1 + x] = z[x]; h = contesta(p, (p & 1) ^ 1, 0, 1, z[x], prof, r); N[me].hijo[1 + x] = h; }
     return me;
   }
   // q envidó o subió; contestan «pri» y luego su compañero. «no»: lo que se paga si no se quiere; «si»: lo que se juega si se quiere

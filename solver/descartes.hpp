@@ -47,12 +47,18 @@ struct Servicio {
       for (int p = 0; p < 4; p++) { int d = N - antes; d = d < 0 ? 0 : d > n[p] ? n[p] : d; antes += n[p]; float y = quedan[N]; for (int j = 0; j < 4; j++) if (j != p) y *= pide[j][n[j]]; Q[p][n[p]][d][s] += y; } } }
   }
 };
-// Costumbre al cortar: lo que recomiendan los manuales y se ve en las mesas, sin mirar posición ni tanteo
-EN float costCorte(const Tablas &T, int h) { const int j = T.j[h], v = T.pv[h], r = T.cnt[h][7]; return v == 3 || j == 8 ? .80f : v == 2 ? .50f : j && v ? .40f : j >= 6 ? .20f : j ? .08f : r >= 2 ? .04f : v ? .025f : .01f; }
-// Costumbre al descartar (sin normalizar)
+// Costumbre al cortar, según la jugada, el sitio y los mus que van. Está ajustada a lo que pasa en partidas de verdad (Ludoteka, ocho reyes por parejas): hay mus de primeras en el 28 % de las manos,
+// tras un mus en el 19 % y tras dos en el 14 %, y la mano, con treinta y una, solo corta el 23 % de las veces: espera a que corte otro
+enum { K31, KDUP, KMED, KJP, KJ2, KJ, KRR, KPAR, KNADA, NKC };                       // treinta y una, duples, medias, otro juego con pares, 32 o 40 sin pares, otro juego sin pares, dos reyes, otro par y nada
+static float CC[NKC] = {.80f, .80f, .50f, .42f, .22f, .08f, .04f, .025f, .01f}, CM31 = .055f, CS[4] = {1.1f, 1.2f, -.9f, .5f}, CR[3] = {.8f, 1.15f, .6f}; // cuánto se corta con cada cosa; la mano con treinta y una; lo que cambia con el sitio y con los mus que van, en escala logística
+EN int claseCorte(const Tablas &T, int h) { const int j = T.j[h], v = T.pv[h]; return j == 8 ? K31 : v == 3 ? KDUP : v == 2 ? KMED : j && v ? KJP : j >= 6 ? KJ2 : j ? KJ : T.cnt[h][7] >= 2 ? KRR : v ? KPAR : KNADA; }
+// p: sitio (-1 en la primera mano de la partida, en la que aún no hay mano); r: mus que van
+EN float costCorte(const Tablas &T, int h, int p, int r) { const int k = claseCorte(T, h); const bool m = p == 0 && k == K31; const float c = m ? CM31 : CC[k], l = logf_(c / (1 - c)) + (m || p < 0 ? 0 : CS[p]) - (r ? CR[r - 1] : 0); return 1 / (1 + expf_(-l)); }
+// Costumbre al descartar (sin normalizar). También ajustada a Ludoteka: cuántas cartas pide cada uno y con cuántos reyes y ases se queda tras cada mus
+static float DR = .08f, DA2 = 1, DA = .10f, DAA = 2.5f, DC[2] = {.8f, .3f}, DS[2] = {.6f, 1}, DP = 1, DB = .09f; // tirar un rey; guardar un as con dos reyes, uno suelto y cada uno de más; tirar un caballo y guardar una sota, sin rey y con rey; guardar una pareja baja y una carta baja
 EN float costDescarte(const u8 *K, const u8 *c) {
-  float w = 1; const int R = c[7], kr = K[7]; for (int i = kr; i < (R > 3 ? 3 : R); i++) w *= .04f;   // los reyes no se tiran
-  for (int i = 0; i < K[0]; i++) w *= kr >= 2 && i == 0 ? .8f : .25f;                // los ases, sí: solo se guarda uno con dos reyes, para la 31
-  for (int i = 0; i < c[6]; i++) w *= i < K[6] ? 1 : .6f; for (int i = 0; i < c[5]; i++) w *= i < K[5] ? .7f : 1; // el caballo cuesta tirarlo; la sota, menos
-  for (int r = 1; r < 5; r++) if (K[r]) { w *= K[r] >= 2 ? .4f : .12f; if (K[r] == 3) w *= 2; } return w; }
+  float w = 1; const int R = c[7], kr = K[7]; for (int i = kr; i < (R > 3 ? 3 : R); i++) w *= DR;   // los reyes no se tiran
+  for (int i = 0; i < K[0]; i++) w *= i ? DAA : kr >= 2 ? DA2 : DA;                  // los ases, casi siempre: se guarda uno con dos reyes, para la 31, y a veces la pareja
+  for (int i = 0; i < c[6]; i++) w *= i < K[6] ? 1 : DC[kr > 0]; for (int i = 0; i < c[5]; i++) w *= i < K[5] ? DS[kr > 0] : 1; // el caballo cuesta tirarlo; la sota, menos
+  for (int r = 1; r < 5; r++) if (K[r]) { w *= K[r] >= 2 ? DP : DB; if (K[r] == 3) w *= 2; } return w; }
 }

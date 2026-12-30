@@ -1,5 +1,6 @@
 // Ajuste final con manos jugadas: el modelo supone que los lances son independientes; aquí se mide lo que se separa de la realidad y se corrige.
 #pragma once
+#include <memory>
 #include "simula.hpp"
 namespace mus {
 struct Corrector {
@@ -25,7 +26,7 @@ struct Medida {
 // Mide con manos jugadas y corrige lo que vale cortar, dar mus y cada mano tras un descarte. Las primeras cartas se miden aparte, obligando a cada mano a hacer las dos cosas. Devuelve en R el resultado de las manos naturales
 static void corrige(Modelo &M, int nat, int forz, Simulador::Res &R, uint64_t sem, bool habla) {
   auto S = std::make_unique<Simulador>(M); Azar g(sem); const Tablas &T = *M.T; Corrector C(T); memset(&R, 0, sizeof R); auto llega = std::make_unique<Medida>(), corta = std::make_unique<Medida>(), da = std::make_unique<Medida>(); double m[NH], s2[NH], w[NH], a, d;
-  for (int i = 0; i < nat; i++) { const double v = S->una(g, &R); for (int r = 1; r <= S->fr && r < 40; r++) { const int e = S->em[r]; for (int p = 0; p < 4; p++) { const double y = p & 1 ? 1 - v : v; const int h = S->hm[r][p]; llega->mete(e, p, h, y); if (r < S->fr || p < S->fc) da->mete(e, p, h, y); else if (p == S->fc) corta->mete(e, p, h, y); } } }
+  for (int i = 0; i < nat; i++) { const double v = S->una(g, &R); for (int r = 1; r <= S->fr && r < 40; r++) { const int e = S->em[r]; for (int p = 0; p < 4; p++) { const double y = p & 1 ? 1 - v : v; const int h = S->hm[r][p]; llega->mete(e, p, h, y); if (r < S->fr || M.turno(p) < M.turno(S->fc)) da->mete(e, p, h, y); else if (p == S->fc) corta->mete(e, p, h, y); } } }
   memcpy(M.EC0, M.EC, sizeof M.EC); memcpy(M.EM0, M.EM, sizeof M.EM);
   for (auto [x, y] : {std::pair<int, int>{1, 3}, {4, 5}, {6, 6}}) { llega->corrige(C, M.V2, x, y, M.esc, "tras el descarte", habla); corta->corrige(C, M.EC, x, y, M.esc, "cortar", habla); da->corrige(C, M.EM, x, y, M.esc, "dar mus", habla); }
   for (int ac = 0; ac < 2; ac++) for (int p = 0; p < 4; p++) { for (int h = 0; h < NH; h++) { double t = 0, t2 = 0; for (int i = 0; i < forz; i++) { const double x = S->una(g, nullptr, p, h, -1, ac); if (x < 0) { i--; continue; } const double y = p & 1 ? 1 - x : x; t += y; t2 += y * y; } m[h] = t / forz; s2[h] = std::max(1e-9, (t2 / forz - m[h] * m[h]) / forz); w[h] = T.prob[h]; } C.ajusta(m, s2, w, ac ? M.EC[0][p] : M.EM[0][p], &a, &d); if (habla) printf("  %s, posición %d: se separaba %.3f tantos; se corrige %.3f\n", ac ? "cortar" : "dar mus", p + 1, a / M.esc, d / M.esc); }

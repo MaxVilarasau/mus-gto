@@ -38,11 +38,12 @@ struct Simulador {
   }
   // sigue la mano desde la ronda r. dado: los cuatro acaban de dar mus y falta tirar
   double desde(Azar &g, int r, bool dado, Res *R, int fp, int fK, int fcorta, double *neto) {
-    const int r0 = r; int c = -1; while (true) { if (!dado) { em[r] = e; nq[r] = nm; memcpy(hm[r], h, sizeof h); for (int p = 0; p < 4 && c < 0; p++) { bool corta = g.u() >= M.mu[e][p][h[p]]; if (fp >= 0 && r == r0 && fcorta >= 0) { if (p == fp) corta = fcorta > 0; else if (corta && (p < fp || (fcorta == 0 && fK >= 0))) return -1; } if (corta) c = p; } if (c >= 0) break; if (mira) mira(*this, r); } dado = false;
+    const int r0 = r; int c = -1; while (true) { if (!dado) { em[r] = e; nq[r] = nm; memcpy(hm[r], h, sizeof h); for (int i = 0; i < 4 && c < 0; i++) { const int p = M.turno(i); bool corta = g.u() >= M.mu[e][p][h[p]]; if (fp >= 0 && r == r0 && fcorta >= 0) { if (p == fp) corta = fcorta > 0; else if (corta && (i < M.turno(fp) || (fcorta == 0 && fK >= 0))) return -1; } if (corta) c = p; } if (c >= 0) break; if (mira) mira(*this, r); } dado = false;
       // se tira y se sirve de una vez a cada uno, empezando por la mano; si se acaba el mazo, se baraja todo lo tirado
       const int n0 = nm; int pedidas = 0; for (int p = 0; p < 4; p++) { descarta(p, p == fp && r == r0 && fK >= 0 ? fK : elige(e, p, g), g); for (int k = 0; k < 4; k++) pedidas += m[p][k] < 0; } for (int p = 0; p < 4; p++) for (int k = 0; k < 4; k++) if (m[p][k] < 0) m[p][k] = roba(g); for (int p = 0; p < 4; p++) h[p] = ident(m[p]); e = destino(e, n0, pedidas); if (++r > 40) { c = 3; break; } }
+    const bool gira = M.J.corrido && c; if (gira) { i16 z[4]; for (int p = 0; p < 4; p++) z[(p - c + 4) & 3] = h[p]; memcpy(h, z, sizeof h); } // en la primera mano de la partida es mano quien corta
     fc = c; fr = r; const int q = RONDA[e]; Jugado j[4]; bool hj = false; for (int p = 0; p < 4; p++) hj |= T.jv[h[p]] > 0; int a = M.a, b = M.b; bool ya = false; double ab[5] = {0}; for (int l = 0; l < 4; l++) { const int L = l == 3 && !hj ? LT : l; if (ya) { j[l] = {2, -1, 0}; continue; } j[l] = lance(q, c, L, g, ab); if (j[l].tipo == 0 && j[l].st == ORD) ya = true; if (R) { R->hab[L]++; R->env[L] += ab[L]; } }
-    memcpy(uj, j, sizeof j); const int t = tantea(j, a, b, neto); const double v = t >= 0 ? t : 1 - M.W[b * 40 + a]; if (R) { R->n++; R->v += v; R->v2 += v * v; if (r) R->mus1++; else R->corta[c]++; R->rondas += r; R->ord += ya; R->fin += t >= 0; if (t < 0) { R->ta += a - M.a; R->tb += b - M.b; } } return v;
+    memcpy(uj, j, sizeof j); const int t = tantea(j, a, b, neto); double v = t >= 0 ? t : 1 - M.W[b * 40 + a]; if (gira && c & 1) { v = 1 - v; if (neto) for (int l = 0; l < 4; l++) neto[l] = -neto[l]; } if (R) { R->n++; R->v += v; R->v2 += v * v; if (r) R->mus1++; else R->corta[c]++; R->rondas += r; R->ord += ya; R->fin += t >= 0; if (t < 0) { R->ta += a - M.a; R->tb += b - M.b; } } return v;
   }
 };
 }

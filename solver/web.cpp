@@ -9,6 +9,9 @@ static const int RAN = 700;                                      // opciones dis
 static Tablas T; static Descartes D; static Lance L; static Mesa A; static float R[NS][340 * MC], RV[RAN * MC], ev[RAN * MC], W[1600], V[4][NH], val[4][MC], pm[495], pl[495], pr[330], ent[4][5][5][NH], toca[4][5][5], sale_[4][5][5], net[4][NH][4], monton[4][8], vd[16], mazo[8], Pn[4][5][NH], mu[4][NH];
 static i16 zz[8], ss[8]; static u8 pz[8], ps[8]; static int faltan; // zz y ss: envites y subidas posibles; pz y ps: 1 si esa cantidad solo la usa quien se entrena
 SALE(inicia) void inicia() { T.init(); D.init(T); A.T = &T; A.L = &L; A.C = COST; A.lamT = .4f; for (int i = 0; i < NS; i++) { A.R[i] = R[i]; A.hay[i] = false; A.reloj[i] = 0; } }
+// quién habla en cada turno y la costumbre al descartar vienen con las tablas
+SALE(orden) void orden(int a, int b, int c, int d) { ORDEN[0] = a; ORDEN[1] = b; ORDEN[2] = c; ORDEN[3] = d; }
+SALE(habitos) void habitos(float r, float a2, float a, float aa, float c0, float c1, float s0, float s1, float p, float b) { DR = r; DA2 = a2; DA = a; DAA = aa; DC[0] = c0; DC[1] = c1; DS[0] = s0; DS[1] = s1; DP = p; DB = b; }
 SALE(dir) void *dir(int k) { switch (k) { case 0: return W; case 1: return A.b; case 2: return V; case 3: return L.sig; case 4: return ev; case 5: return T.cl; case 6: return T.sb; case 7: return zz; case 8: return ss; case 9: return ent; case 10: return vd; case 11: return mazo; case 12: return Pn; case 13: return mu; case 14: return D.de; case 15: return D.nde; case 16: return D.cu; case 17: return T.prob; case 18: return val; case 19: return T.rem; case 20: return monton; case 21: return pz; case 22: return ps; case 23: return L.lp; case 24: return toca; case 25: return sale_; case 26: return net; } return 0; }
 SALE(marcador) void marcador(int a, int b) { A.M.pon(a, b, W); faltan = 40 - (a > b ? a : b); A.ms = faltan <= 10 ? MS : 1; A.opciones(faltan); }
 SALE(tanto) float tanto() { return A.M.u; }
