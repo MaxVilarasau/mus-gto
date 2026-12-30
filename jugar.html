@@ -3,57 +3,51 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Jugar: entrena el corte, el descarte y los envites | Mus GTO</title>
-<meta name="description" content="Una mano de mus vista desde arriba: decides si cortas o das mus, qué tiras según las cartas que quedan en el mazo y cuánto envidas, y el modelo te pone nota.">
+<title>Jugar: una situación, una decisión | Mus GTO</title>
+<meta name="description" content="Entrena el mus de decisión en decisión: ves tu sitio, el tanteo, lo que han dicho los demás y tus cartas, eliges mus, corto, cuánto envidas o con qué te quedas, y el modelo te pone nota.">
 <link rel="canonical" href="https://maxvilarasau.github.io/mus-gto/jugar.html">
-<meta name="theme-color" content="#0b5d45">
+<meta name="theme-color" content="#475d49">
 <meta property="og:type" content="website"><meta property="og:locale" content="es_ES"><meta property="og:site_name" content="Mus GTO">
-<meta property="og:title" content="Jugar: entrena el corte, el descarte y los envites | Mus GTO"><meta property="og:description" content="Una mano de mus vista desde arriba: decides si cortas o das mus, qué tiras según las cartas que quedan en el mazo y cuánto envidas, y el modelo te pone nota."><meta property="og:url" content="https://maxvilarasau.github.io/mus-gto/jugar.html"><meta property="og:image" content="https://maxvilarasau.github.io/mus-gto/assets/og.png"><meta name="twitter:card" content="summary_large_image">
+<meta property="og:title" content="Jugar: una situación, una decisión | Mus GTO"><meta property="og:description" content="Entrena el mus de decisión en decisión: ves tu sitio, el tanteo, lo que han dicho los demás y tus cartas, eliges mus, corto, cuánto envidas o con qué te quedas, y el modelo te pone nota."><meta property="og:url" content="https://maxvilarasau.github.io/mus-gto/jugar.html"><meta property="og:image" content="https://maxvilarasau.github.io/mus-gto/assets/og.png"><meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="assets/icono.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="assets/icono-180.png">
 <link rel="preload" href="assets/fuentes/ibarra.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="assets/estilo.css?v=6"><link rel="stylesheet" href="assets/jugar.css?v=6">
+<link rel="stylesheet" href="assets/estilo.css?v=7"><link rel="stylesheet" href="assets/jugar.css?v=7">
 </head>
 <body data-palo="espadas">
 <header class="cabecera"><a class="marca" href="index.html">Mus GTO</a><nav class="nav" aria-label="Secciones"><a href="index.html" data-icono="oros">Acerca de</a><a href="recursos.html" data-icono="copas">Recursos</a><a href="jugar.html" data-icono="espadas" aria-current="page">Jugar</a><a href="mas.html" data-icono="bastos">Más</a></nav></header>
 <main>
-<h1 class="oculto">Jugar: entrena el corte, el descarte y los envites</h1>
+<h1 class="oculto">Jugar: una situación, una decisión</h1>
 <div class="juego">
-  <section class="tablero en-mus" id="tablero" aria-label="La mesa">
+  <div class="sala"><section class="tablero" id="tablero" aria-label="La mesa">
     <div class="sitio arriba" id="arriba"><div class="cs" aria-hidden="true"></div><div class="quien"></div><span class="dice" aria-hidden="true"></span></div>
     <div class="sitio izq" id="izq"><div class="cs" aria-hidden="true"></div><div class="quien"></div><span class="dice" aria-hidden="true"></span></div>
-    <div class="enmedio"><div class="tanteo" id="tanteo"></div><ol class="lances" id="marcha"></ol></div>
+    <div class="enmedio"><div class="tanteo" id="tanteo"></div><ol class="lances" id="marcha" hidden></ol></div>
     <div class="sitio der" id="der"><div class="cs" aria-hidden="true"></div><div class="quien"></div><span class="dice" aria-hidden="true"></span></div>
     <div class="monte so" id="monte" role="img" aria-label="El mazo"></div>
     <div class="yo" id="yo"><div><div class="quien"></div><span class="dice" aria-hidden="true"></span></div><div class="mano4" id="mano"></div></div>
-    <p class="situacion" id="situacion" aria-live="polite">Repartiendo…</p>
+    <p class="situacion" id="situacion" aria-live="polite">Barajando…</p>
     <p class="veredicto-m" id="veredicto" aria-live="polite"></p>
     <div class="acciones fila centro" id="acciones"></div>
-  </section>
-  <aside class="panel" aria-label="Notas y ajustes">
+  </section></div>
+  <aside class="panel" aria-label="Nota y ajustes">
     <div id="inicio">
-      <h2>¿Mus o cortas?</h2>
-      <ol class="pasos"><li>Di mus o corta. Si das mus, otro puede cortar detrás de ti.</li><li>Si hay mus, tira las que no quieras. En el mazo pone cuántas quedan.</li><li>En cada lance pasa, quiere o envida lo que te parezca.</li></ol>
-      <p>Cada decisión lleva una nota, que mide lo que pierdes frente a la mejor. No cuenta qué cartas entren ni quién gane. Por debajo de medio tanto es cuestión de estilo y casi no resta.</p>
-      <p class="teclas">Con teclado: M para mus, C para cortar y números para elegir cartas. En los lances, P para pasar, E para envidar, Q para querer, N para no querer, O para el órdago y las flechas para la cantidad.</p>
+      <h2>Una decisión</h2>
+      <p>Mira tu sitio, el tanteo, lo que han dicho los demás y tus cartas, y decide. La mano no sigue: se puntúa eso y pasas a otra.</p>
+      <p>La nota cuenta los cuatro lances, no solo la grande: lo que ganarías o perderías de media si se jugara hasta el final.</p>
     </div>
     <div id="resultado" hidden aria-live="polite"></div>
-    <div class="resto"><p id="otra2" hidden style="margin-top:20px"><button class="boton" data-a="nueva" style="width:100%">Siguiente mano</button></p>
-      <details class="ajustes" open><summary>Qué quieres entrenar</summary>
+    <div class="resto">
       <div class="controles">
-        <label class="campo">Parte de la mano<select id="f-modo"><option value="">La mano completa</option><option value="corte">Solo el corte y el descarte</option><option value="envites">Solo los envites</option></select></label>
-        <label class="campo">Mus que ya van<select id="f-van"><option value="">Ninguno</option><option value="1">Uno</option><option value="2">Dos</option></select></label>
+        <label class="campo entero">Qué quieres entrenar<select id="f-tipo"><option value="">De todo</option><option value="mus">Mus, corto o envido</option><option value="tirar">Con qué cartas quedarse</option><option value="lance">Qué contestar en un lance</option></select></label>
         <label class="campo">Sitio<select id="f-pos"><option value="">Cualquiera</option><option value="0">Mano</option><option value="1">Segundo</option><option value="2">Tercero</option><option value="3">Postre</option></select></label>
-        <label class="campo">Tanteo<select id="f-mar"><option value="">Cualquiera</option><option value="principio">Principio (0 a 14)</option><option value="mitad">A mitad (12 a 28)</option><option value="final">Final (28 a 39)</option><option value="apretado">Apretado (35 a 39)</option><option value="primera">Primera mano de la partida</option></select></label>
+        <label class="campo">Tanteo<select id="f-tan"><option value="">Cualquiera</option><option value="principio">Principio</option><option value="mitad">A mitad</option><option value="final">Final</option></select></label>
       </div>
-      <p style="margin-top:14px"><label class="marca-si"><input type="checkbox" id="f-dud">Solo manos con el corte dudoso</label></p>
-      </details>
-      <h3>Tu sesión</h3>
-      <dl class="sesion"><div><dt>Decisiones</dt><dd id="s-manos">0</dd></div><div><dt>Nota media</dt><dd id="s-media">–</dd></div><div><dt>Bien jugadas</dt><dd id="s-buenas">–</dd></div></dl>
-      <button class="enlace" id="borrar" hidden>Empezar de cero</button></div>
+      <p class="sesion"><span><b id="s-dec">0</b> decisiones</span><span><b id="s-media">–</b> de media</span><span><b id="s-buenas">–</b> bien</span><button class="enlace" id="borrar" hidden>Empezar de cero</button></p>
+    </div>
   </aside>
 </div>
 </main>
 <footer class="pie"><span>Mus GTO, un proyecto de Max Vilarasau Serra</span><nav aria-label="Pie"><a href="reglas.html">Reglas</a><a href="gto.html">GTO</a><a href="mas.html#aviso">Aviso</a><a href="mas.html#contacto">Contacto</a></nav></footer>
-<script src="assets/naipes.js?v=6"></script><script src="assets/motor.js?v=6"></script><script src="assets/comun.js?v=6"></script><script src="assets/jugar.js?v=6"></script>
+<script src="assets/naipes.js?v=7"></script><script src="assets/motor.js?v=7"></script><script src="assets/comun.js?v=7"></script><script src="assets/jugar.js?v=7"></script>
 </body>
 </html>
