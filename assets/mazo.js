@@ -3,7 +3,7 @@
   'use strict';
   const $ = s => document.querySelector(s), L = Motor.LETRA, NOM = ['Mano', 'Segundo', 'Tercero', 'Postre'], TINTA = ['#294d94', '#a3281a', '#6b93cd', '#e0835f'], CART = { '1': 0, '2': 0, A: 0, '4': 1, '5': 2, '6': 3, '7': 4, S: 5, C: 6, R: 7, '3': 7 };
   const PASOS = [[0, 24], ...Array.from({ length: 12 }, (_, i) => [1, 20 - i]), ...Array.from({ length: 9 }, (_, i) => [2, 8 - i])], movil = matchMedia('(max-width: 760px)');
-  let AN, AL, X0, X1, Y0, Y1, X; const E = { h: [7, 6, 2, 1], a: null, b: null }; let t = null, D = null, C = null;
+  let AN, AL, X0, X1, Y0, Y1, X; const E = { h: [7, 7, 4, 0], a: '0,7,7', b: '7,7' }; let t = null, D = null, C = null;
   function medidas() { [AN, AL, X0, X1, Y0, Y1] = movil.matches ? [350, 372, 36, 346, 62, 304] : [760, 330, 54, 676, 34, 262]; X = PASOS.map(([r], i) => X0 + (movil.matches ? 8 : 14) + (i + r * .9) * ((X1 - X0 - (movil.matches ? 16 : 28)) / (PASOS.length - 1 + 1.8))); }
   const nombre = g => g.length ? g.slice().sort((x, y) => y - x).map(x => L[x]).join(' ') : 'Nada', num = x => (Math.abs(x) < .05 ? '0' : (x > 0 ? '+' : '−') + U.n1(Math.abs(x)));
   // qué hay en el mazo: con las primeras cartas, tras un mus, tras dos y al barajar lo tirado
@@ -22,7 +22,7 @@
   function dibuja() {
     medidas(); const M = movil.matches; C = D.map(S => S.map(o => (o[E.a] - o[E.b]) / u())); const todo = C.flat(), top = Math.max(.7, Math.ceil(Math.max(...todo) * 10 + 1) / 10), bot = Math.min(-.7, Math.floor(Math.min(...todo) * 10 - 1) / 10), y = v => Y0 + (top - v) / (top - bot) * (Y1 - Y0), paso = top - bot > 6 ? 2 : top - bot > 2.6 ? 1 : .5; let s = '';
     s += `<rect x="${X0}" y="${y(.5).toFixed(1)}" width="${X1 - X0}" height="${(y(-.5) - y(.5)).toFixed(1)}" fill="#e7d7ae"/>`; for (let v = Math.ceil(bot / paso) * paso; v <= top + 1e-9; v += paso) s += `<path d="M${X0} ${y(v).toFixed(1)}H${X1}" stroke="${Math.abs(v) < 1e-9 ? '#1f1510' : '#d6c394'}"/><text x="${X0 - 9}" y="${(y(v) + 4.5).toFixed(1)}" text-anchor="end">${num(v)}</text>`;
-    PASOS.forEach(([r, n], i) => { if (r && n % 2 && n !== 9) return; s += `<text x="${X[i].toFixed(1)}" y="${Y1 + 20}" text-anchor="middle">${n}</text>`; }); const g = r => { const k = PASOS.map((q, i) => q[0] === r ? X[i] : 0).filter(Boolean); return [k[0], k[k.length - 1]]; };
+    PASOS.forEach(([r, n], i) => { if (r && (n % 2 ? n !== 9 : M && n === 10)) return; s += `<text x="${X[i].toFixed(1)}" y="${Y1 + 20}" text-anchor="middle">${n}</text>`; }); const g = r => { const k = PASOS.map((q, i) => q[0] === r ? X[i] : 0).filter(Boolean); return [k[0], k[k.length - 1]]; };
     [['Sin mus', 0], ['Un mus', 1], ['Dos mus', 2]].forEach(([n, r]) => { const [a, b] = g(r); s += `<text class="cap" x="${((a + b) / 2).toFixed(1)}" y="${Y1 + 44}" text-anchor="middle">${n}</text>`; if (r) s += `<path d="M${((a + g(r - 1)[1]) / 2).toFixed(1)} ${Y0 - 6}V${Y1 + 26}" stroke="#c4b186" stroke-dasharray="3 4"/>`; }); s += `<text x="${(X0 + X1) / 2}" y="${Y1 + 64}" text-anchor="middle">Cartas que quedan en el mazo</text>`;
     s += `<text x="${X0 + 6}" y="${Y0 - 14}">Más arriba, mejor guardar ${guarda(E.a)}</text><text x="${X0 + 6}" y="${Y1 - 8}">Más abajo, mejor guardar ${guarda(E.b)}</text>`;
     const fin = C.map((c, p) => ({ p, y: y(c[c.length - 1]) })).sort((a, b) => a.y - b.y); for (let i = 1; i < 4; i++) fin[i].y = Math.max(fin[i].y, fin[i - 1].y + 17); const sobra = fin[3].y - (Y1 + 6); if (sobra > 0) for (let i = 3; i >= 0; i--) fin[i].y = Math.min(fin[i].y, Y1 + 6 - (3 - i) * 17);

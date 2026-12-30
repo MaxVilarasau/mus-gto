@@ -3,7 +3,7 @@
    carta(numero, palo): numero 1-7, 10 (sota), 11 (caballo), 12 (rey); palo 'o' oros, 'c' copas, 'e' espadas, 'b' bastos */
 (function (g) {
   'use strict';
-  const RAIZ = document.currentScript.src.replace(/[^/]*$/, '') + 'naipes/', V = '?v=9', NOMBRE = { 1: 'As', 2: 'Dos', 3: 'Tres', 4: 'Cuatro', 5: 'Cinco', 6: 'Seis', 7: 'Siete', 10: 'Sota', 11: 'Caballo', 12: 'Rey' }, PALO = { o: 'oros', c: 'copas', e: 'espadas', b: 'bastos' };
+  const RAIZ = document.currentScript.src.replace(/[^/]*$/, '') + 'naipes/', V = '?v=11', NOMBRE = { 1: 'As', 2: 'Dos', 3: 'Tres', 4: 'Cuatro', 5: 'Cinco', 6: 'Seis', 7: 'Siete', 10: 'Sota', 11: 'Caballo', 12: 'Rey' }, PALO = { o: 'oros', c: 'copas', e: 'espadas', b: 'bastos' };
   const foto = (f, alt, w, h) => `<img class="naipe${alt ? '' : ' dorso'}" src="${RAIZ}${f}.webp${V}" width="${w}" height="${h}" alt="${alt}" draggable="false" decoding="sync">`, nombre = (n, p) => `${NOMBRE[n]} de ${PALO[p]}`;
   const TODAS = Object.keys(PALO).flatMap(p => Object.keys(NOMBRE).map(n => [+n, p]));
   g.Naipes = {

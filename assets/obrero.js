@@ -1,19 +1,19 @@
 /* Mus GTO. Resuelve los envites en directo: con lo que se sabe de cada uno (quién ha dado mus, quién ha cortado, cuántas cartas ha pedido,
    cuántas quedan en el mazo y qué ha envidado), calcula qué haría cada mano y lo que vale cada opción. Las cuentas las hace el mismo código C++ del modelo, en mus.wasm. */
 'use strict';
-importScripts('motor.js?v=9');
+importScripts('motor.js?v=11');
 const NH = 330, MC = 360, MK = 120, LAM = .4, TOPE = .03, ITER = [120, 120, 400, 1500, 500], ORD = 99; let e, V, S = null, listo, ORDEN = [0, 1, 2, 3], TIRAR;
 const mem = (T, k, n) => new T(e.memory.buffer, e.dir(k), n);
 const turno = p => S.t.corrido ? p : ORDEN[p];                    // en qué turno habla cada sitio, y al revés. En la primera mano de la partida, uno detrás de otro
 async function inicia({ W, orden, tirar }) {
-  const r = await fetch(new URL('mus.wasm?v=9', self.location.href)); if (!r.ok) throw new Error('No se ha podido cargar el motor de envites (' + r.status + ')');
+  const r = await fetch(new URL('mus.wasm?v=11', self.location.href)); if (!r.ok) throw new Error('No se ha podido cargar el motor de envites (' + r.status + ')');
   e = (await WebAssembly.instantiate(await r.arrayBuffer(), {})).instance.exports; e.inicia(); ORDEN = orden; TIRAR = tirar; e.orden(...orden); e.habitos(...tirar.slice(0, 10));
   V = { W: mem(Float32Array, 0, 1600), b: mem(Float32Array, 1, 4 * NH), val: mem(Float32Array, 2, 4 * NH), sig: mem(Float32Array, 3, 700 * MC), ev: mem(Float32Array, 4, 700 * MC), zz: mem(Int16Array, 7, 8), ss: mem(Int16Array, 8, 8), ent: mem(Float32Array, 9, 100 * NH), toca: mem(Float32Array, 24, 100), sale: mem(Float32Array, 25, 100), monton: mem(Float32Array, 20, 32), vd: mem(Float32Array, 10, 16), mazo: mem(Float32Array, 11, 8), Pn: mem(Float32Array, 12, 4 * 5 * NH), mu: mem(Float32Array, 13, 4 * NH), prob: mem(Float32Array, 17, NH), rem: mem(Float32Array, 19, NH * NH), pz: mem(Uint8Array, 21, 8), ps: mem(Uint8Array, 22, 8), cl: mem(Int16Array, 5, 5 * NH), lp: mem(Float32Array, 23, 700 * MK), net: mem(Float32Array, 26, 4 * NH * 4) };
   V.W.set(W);
 }
 const norma = b => { for (let p = 0; p < 4; p++) { let t = 0; for (let h = 0; h < NH; h++) t += b[p * NH + h] += 1e-9 * V.prob[h]; for (let h = 0; h < NH; h++) b[p * NH + h] /= t; } };
 const pon = b => { V.b.set(b); norma(V.b); };                    // lo que se cree de cada uno, al motor
-const PARES = [], JUEGO = []; { const P = [1, 4, 5, 6, 7, 10, 10, 10]; for (let a = 7; a >= 0; a--) for (let b = a; b >= 0; b--) for (let c = b; c >= 0; c--) for (let d = c; d >= 0; d--) { PARES.push(a === b || b === c || c === d); JUEGO.push(P[a] + P[b] + P[c] + P[d]); } }
+const PARES = [], DUPLES = [], JUEGO = []; { const P = [1, 4, 5, 6, 7, 10, 10, 10]; for (let a = 7; a >= 0; a--) for (let b = a; b >= 0; b--) for (let c = b; c >= 0; c--) for (let d = c; d >= 0; d--) { PARES.push(a === b || b === c || c === d); DUPLES.push(a === b && c === d); JUEGO.push(P[a] + P[b] + P[c] + P[d]); } }
 
 const gira = (b, c) => { const o = new Float64Array(4 * NH); for (let p = 0; p < 4; p++) o.set(b.subarray(p * NH, (p + 1) * NH), (p - c + 4) % 4 * NH); return o; };
 const vueltas = () => 40 - Math.max(S.a, S.b_ ?? S.b0) > 15 ? 1 : 2;    // lejos del final los lances casi no dependen unos de otros
@@ -31,6 +31,8 @@ const OP = {
       S.b[p * NH + h] = w; if (PARES[h]) x.pares += w; if (JUEGO[h] >= 31) x.juego += w; if (JUEGO[h] === 31) x.una += w; } dice.push(x); }
     S.s = n ? Motor.sigue(S.s, n[0] + n[1] + n[2] + n[3]) : Motor.sit(S.s.r + 1); return dice;
   },
+  // lo que lleva cada uno, por lo que ha dicho hasta ahora y sabiendo las cartas h de «p»
+  lleva({ p, h }) { return [0, 1, 2, 3].map(q => { const x = { pares: 0, duples: 0, juego: 0, una: 0 }; if (q === p) return x; let t = 0; for (let y = 0; y < NH; y++) { const w = S.b[q * NH + y] * V.rem[h * NH + y]; t += w; if (PARES[y]) x.pares += w; if (DUPLES[y]) x.duples += w; if (JUEGO[y] >= 31) x.juego += w; if (JUEGO[y] === 31) x.una += w; } for (const k in x) x[k] /= t; return x; }); },
   // cortar o dar mus tras un descarte, con lo que ha pedido cada uno. p: quien decide; h: su mano; tras: lo que vale su mejor descarte si todos dan mus
   corte({ p, h, tras }) {
     const x0 = Motor.en(S.t, S.s), m = x0.mu, base = S.b; let ec = 0, em = 0, q = 1;
