@@ -6,7 +6,7 @@
 
   // --- escalera: filas = las dos cartas mayores, columnas = las dos menores
   const filas = [], cols = []; for (let b = 7; b >= 0; b--) for (let a = 7; a >= b; a--) filas.push([a, b]); for (let c = 0; c < 8; c++) for (let d = 0; d <= c; d++) cols.push([c, d]);
-  const T = 20, X0 = 36, Y0 = 34, COLOR = ['#1e59a6', '#6a95cd', '#b9cfe9', '#e4e3dc', '#f4bdb3', '#e06f5d', '#b3231a'], CORTES = { ventaja: [-2, -1, -POCO, POCO, 1, 2], mesa: [.03, .1, .3, .7, .9, .97] };
+  const T = 20, X0 = 36, Y0 = 34, COLOR = ['#2c4a80', '#6a86b3', '#b3c0cf', '#ddd0b2', '#e6b299', '#cc6a50', '#a3281a'], CORTES = { ventaja: [-2, -1, -POCO, POCO, 1, 2], mesa: [.03, .1, .3, .7, .9, .97] };
   const tono = x => COLOR[CORTES[E.vista].filter(c => x > c).length];
   function escalera() {
     let s = ''; filas.forEach(([a, b], i) => { s += `<text x="${X0 - 7}" y="${Y0 + i * T + 14}" text-anchor="end">${L[a]}${L[b]}</text>`; cols.forEach(([c, d], j) => { if (c > b) return; const k = Motor.id([a, b, c, d]); s += `<rect data-k="${k}" x="${X0 + j * T + 1}" y="${Y0 + i * T + 1}" width="18" height="18" rx="2"/>`; }); });
@@ -47,10 +47,10 @@
   $('#busca').addEventListener('input', e => { const M = { '1': 0, '2': 0, A: 0, '4': 1, '5': 2, '6': 3, '7': 4, S: 5, C: 6, R: 7, '3': 7 }, r = [...e.target.value.toUpperCase()].filter(c => c in M).map(c => M[c]); if (r.length === 4) { fijo = true; detalle(Motor.id(r)); } });
 
   // --- quién acaba cortando, con el tanteo empatado
-  const TINTA = ['#86abd9', '#4c80c2', '#1e59a6', '#0c2f5f', '#d9d8d0'], QUIEN = ['Corta la mano', 'Corta el segundo', 'Corta el tercero', 'Corta el postre', 'Hay mus'];
+  const TINTA = ['#33528a', '#a3281a', '#7fa0cf', '#e08c69', '#ddd0b2'], QUIEN = ['Corta la mano', 'Corta el segundo', 'Corta el tercero', 'Corta el postre', 'Hay mus'];
   function apila() {
     const G = Motor.idx.G, F = G.map(g => { const m = Motor.idx.mesa[g + '-' + g]; return [m[1], m[2], m[3], m[4], m[0]]; });
-    $('#quien').innerHTML = `<ul class="claves">${QUIEN.map((t, i) => `<li><i style="background:${TINTA[i]}"></i>${t}</li>`).join('')}</ul><div class="apila">${F.map((f, k) => `<span>${G[k]} iguales</span><div role="img" aria-label="${QUIEN.map((t, i) => t + ' ' + U.pct(f[i], 0)).join(', ')}">${f.map((v, i) => v < .004 ? '' : `<i style="flex:${v} 0 0;background:${TINTA[i]}${i === 0 || i === 4 ? ';color:#0a3326' : ''}" title="${QUIEN[i]}: ${U.pct(v, 0)}">${v >= .07 ? U.pct(v, 0) : ''}</i>`).join('')}</div>`).join('')}</div>`;
+    $('#quien').innerHTML = `<ul class="claves">${QUIEN.map((t, i) => `<li><i style="background:${TINTA[i]}"></i>${t}</li>`).join('')}</ul><div class="apila">${F.map((f, k) => `<span>${G[k]} iguales</span><div role="img" aria-label="${QUIEN.map((t, i) => t + ' ' + U.pct(f[i], 0)).join(', ')}">${f.map((v, i) => v < .004 ? '' : `<i style="flex:${v} 0 0;background:${TINTA[i]}${i > 1 ? ';color:#1f1510' : ''}" title="${QUIEN[i]}: ${U.pct(v, 0)}">${v >= .07 ? U.pct(v, 0) : ''}</i>`).join('')}</div>`).join('')}</div>`;
   }
   // --- precio de un envite
   function precio() {

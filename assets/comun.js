@@ -11,12 +11,12 @@
     n0: x => n0.format(x), n1: x => n1.format(x), n2: x => n2.format(x),
     pct: (x, d = 1) => (d ? n1 : n0).format(x * 100) + '\u00a0%',
     POS: ['mano', 'segundo', 'tercero', 'postre'],
-    // el tanteo con piedras: cada amarraco son cinco
+    // el tanteo como en la mesa: un oro hace de amarraco, que son cinco; las piedras, de una en una
     piedras(n) {
       const am = Math.floor(n / 5), pi = n % 5; let s = '';
-      for (let i = 0; i < am; i++) s += `<svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10.500" fill="#8a4b25"/><circle cx="12" cy="12" r="10.500" fill="none" stroke="#5a2c12" stroke-width="1.500"/><circle cx="12" cy="12" r="7" fill="none" stroke="#c98a55" stroke-width="1.300"/><path d="M12 7.500L13.300 10.800L16.500 12L13.300 13.200L12 16.500L10.700 13.200L7.500 12L10.700 10.800Z" fill="#d9a06c"/></svg>`;
+      for (let i = 0; i < am; i++) s += Naipes.palo('o');
       const F = ['M3 8C3 4 6 2.500 9.500 3S16 6 15.500 9.500S11.500 14.500 8 14S3 12 3 8Z', 'M3.500 9C3 5.500 5 3.500 8.500 3S15 4.500 15.500 8S13 14 9.500 14.500S4 12.500 3.500 9Z'];
-      for (let i = 0; i < pi; i++) s += `<svg width="17" height="17" viewBox="0 0 18 18" aria-hidden="true"><path d="${F[i % 2]}" fill="#e6e1d6" stroke="#a49c8c" stroke-width="1.200"/><path d="M6 7C6.500 5.800 7.600 5.200 9 5.200" stroke="#fff" stroke-width="1.500" fill="none" stroke-linecap="round"/></svg>`;
+      for (let i = 0; i < pi; i++) s += `<svg width="17" height="17" viewBox="0 0 18 18" aria-hidden="true"><path d="${F[i % 2]}" fill="#cfc7b3" stroke="#1f1510" stroke-width="1.500"/><path d="M6 7C6.500 5.800 7.600 5.200 9 5.200" stroke="#f6ebd1" stroke-width="1.500" fill="none" stroke-linecap="round"/></svg>`;
       return `<span class="piedras" role="img" aria-label="${n} tantos">${s}</span>`;
     },
     // diferencia en tantos, en palabras; a partir de 5 ya no aporta nada afinar

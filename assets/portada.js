@@ -9,15 +9,15 @@
     mano.innerHTML = sit.m.map(U.carta).join('');
     const t = sit.nos === sit.ellos ? `Vais a ${sit.nos} iguales.` : `Vais ${sit.nos} a ${sit.ellos}.`;
     preg.innerHTML = `<p>${t} ${DICHO[sit.pos]}<br><strong>¿Qué dices?</strong></p>`;
-    acc.innerHTML = '<button class="boton az dicho" data-v="mus">Mus</button><button class="boton ro dicho" data-v="corto">Corto</button>';
+    acc.innerHTML = '<button class="boton az dicho" data-v="mus">Mus</button><button class="boton ro dicho" data-v="corto">Envido</button>';
   }
   async function responde(v) {
     acc.querySelectorAll('button').forEach(b => { b.disabled = true; });
     try {
       const par = sit.pos % 2 === 0, t = await Motor.tablas(par ? sit.nos : sit.ellos, par ? sit.ellos : sit.nos), r = Motor.valorar(t, 0, sit.pos, U.rangos(sit.m), sit.nos, sit.ellos), L = v === 'corto' ? -r.tantos : r.tantos, igual = Math.abs(r.tantos) <= Motor.POCO;
-      const mejor = r.dif > 0 ? 'cortar' : 'dar mus', a = Math.max(r.cortar, r.mus), b = Math.min(r.cortar, r.mus);
-      let s; if (igual) s = `Las dos valen: con esta mano ganáis el juego el ${U.pct(a)} de las veces, y entre cortar y dar mus hay menos de medio tanto.`;
-      else s = `${L <= 0 ? 'Bien dicho.' : 'El modelo no lo ve así.'} Lo mejor es ${mejor}: ganáis el juego el ${U.pct(a)} de las veces, frente al ${U.pct(b)} si ${r.dif > 0 ? 'das mus' : 'cortas'}. La diferencia equivale a ${U.tantos(r.tantos)}.`;
+      const mejor = r.dif > 0 ? 'envidar' : 'dar mus', a = Math.max(r.cortar, r.mus), b = Math.min(r.cortar, r.mus);
+      let s; if (igual) s = `Las dos valen: con esta mano ganáis el juego el ${U.pct(a)} de las veces, y entre envidar y dar mus hay menos de medio tanto.`;
+      else s = `${L <= 0 ? 'Bien dicho.' : 'El modelo no lo ve así.'} Lo mejor es ${mejor}: ganáis el juego el ${U.pct(a)} de las veces, frente al ${U.pct(b)} si ${r.dif > 0 ? 'das mus' : 'envidas'}. La diferencia equivale a ${U.tantos(r.tantos)}.`;
       if (r.dif <= 0 && !igual) s += r.mejor.guarda.length ? ` Guarda ${U.nombra(r.mejor.guarda)}.` : ' Y tira las cuatro.';
       preg.innerHTML = `<p>${s}</p>`;
       acc.innerHTML = '<button class="boton blanco" data-v="otra">Otra mano</button><a class="boton" href="jugar.html">Entrenar</a>'; acc.querySelector('button').focus({ preventScroll: true });
