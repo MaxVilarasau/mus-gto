@@ -56,7 +56,7 @@
   function precio() {
     const l = $('#p-lance').value, n = +$('#p-n').value, ord = n > 40, con = l !== 'gc', a = con ? (l === 'punto' ? 1 : +$('#p-a').value) : 0, b = con ? (l === 'punto' ? 1 : +$('#p-b').value) : 0; $('#p-val').hidden = !con || l === 'punto'; $('#p-mar').hidden = !ord; $('#p-nt').textContent = ord ? 'Órdago' : n + ' tantos';
     let q, t; if (ord) { const x = Math.min(39, Math.max(0, +$('#p-x').value || 0)), y = Math.min(39, Math.max(0, +$('#p-y').value || 0)); q = (Motor.gana(x, y + 1 + b, true) + Motor.gana(x, y + 1 + b, false)) / 2; if (y + 1 + b >= 40) q = 0;
-      t = q === 0 ? 'Si no quieres, ellos llegan a 40. Hay que querer siempre.' : `Si no quieres, te queda un ${U.pct(q)} de ganar el juego. Quiere el órdago solo si crees que ganáis el lance más veces que eso.`; }
+      t = q === 0 ? 'Si no quieres, ellos llegan a 40. Hay que querer siempre.' : `Si no quieres, te queda un ${U.pct(q)} de ganar el juego. Quiere el órdago sólo si crees que ganáis el lance más veces que eso.`; }
     else { q = (n - 1) / (2 * n + a + b); t = `Quiere si crees que tu pareja gana el lance al menos ese porcentaje de las veces. ${con ? 'Pesa poco porque, si no quieres, regalas también lo que valen sus ' + (l === 'pares' ? 'pares' : l === 'juego' ? 'juegos' : 'tantos del punto') + '.' : n === 2 ? 'Es decir, una de cada cuatro.' : ''}`.trim(); }
     $('#p-q').textContent = U.pct(q, q * 100 % 1 > .04 && q * 100 % 1 < .96 ? 1 : 0); $('#p-t').textContent = t;
   }
