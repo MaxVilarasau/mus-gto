@@ -3,7 +3,7 @@
   'use strict';
   const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)], ORD = 99;
   const E = { K: 0, pos: 3, nos: 0, ellos: 0, sit: 'abre', n: 2, mas: '1', corta: -1, ronda: 0 }, SITIO = ['la mano', 'el segundo', 'el tercero', 'el postre'], AL = ['a la grande', 'a la chica', 'a pares', 'a juego', 'al punto'];
-  const TINTA = c => c === 0 ? ['#ddd0b2', 1] : c < 0 ? ['#33528a'] : c === ORD ? ['#3d100a'] : c <= 3 ? ['#e6a78f', 1] : c <= 7 ? ['#c4553f'] : ['#8f2216'];
+  const TINTA = c => c === 0 ? ['#d8c9a3', 1] : c < 0 ? ['#33528a'] : c === ORD ? ['#3d100a'] : c <= 3 ? ['#e6a78f', 1] : c <= 7 ? ['#c4553f'] : ['#8f2216'];
   // tipos de mano en cada lance, de mejor a peor. r: cartas de mayor a menor; f: rasgos
   const dos = x => r => r[0] === x && r[1] === x, GRUPO = [
     [['Tres reyes o más', r => r[2] === 7], ['Dos reyes y caballo', r => r[1] === 7 && r[2] === 6], ['Dos reyes y sota', r => r[1] === 7 && r[2] === 5], ['Dos reyes y 7, 6, 5 o 4', r => r[1] === 7 && r[2] > 0], ['Dos reyes y dos ases', r => r[1] === 7], ['Rey y caballo', r => r[0] === 7 && r[1] === 6], ['Rey y sota', r => r[0] === 7 && r[1] === 5], ['Rey y 7, 6, 5 o 4', r => r[0] === 7 && r[1] > 0], ['Rey y ases', r => r[0] === 7], ['Caballo la mayor', r => r[0] === 6], ['Sota la mayor', r => r[0] === 5], ['Siete o menos', () => true]],
@@ -17,8 +17,8 @@
   const nombre = (c, abre) => c === 0 ? abre ? 'Paso' : 'No quiero' : c < 0 ? 'Quiero' : c === ORD ? 'Órdago' : abre ? `Envido ${c}` : `${c} más`;
   function pregunta() { // qué hay que resolver
     const p = E.pos, on = E.K < 2 || E.K === 4 ? 15 : [[1], [1, 3], [1, 2], [1, 2, 3]][+E.mas].reduce((m, d) => m | 1 << (p + d) % 4, 1 << p), lejos = 40 - Math.max(E.nos, E.ellos) > 15, z = [2, 5, 10], s = lejos ? [5, 10] : [5, ORD], pasos = [], esta = q => on >> q & 1; let jug = -1;
-    if (E.sit === 'abre') { if (!lejos) z.push(ORD); for (let q = 0; q < p; q++) if (esta(q)) pasos.push(0); }
-    else { const n = E.sit === 'ordago' ? ORD : E.n, i = esta((p + 3) % 4) ? (p + 3) % 4 : (p + 1) % 4; if (!z.includes(n)) z.push(n); if (!lejos && n !== ORD) z.push(ORD); if (n === ORD) jug = i; for (let q = 0; q < i; q++) if (esta(q)) pasos.push(0); pasos.push(n); if ((i + 1) % 4 !== p && esta((i + 1) % 4)) pasos.push(0); }
+    if (E.sit === 'abre') { if (!lejos) z.push(ORD); for (const q of Motor.antes(p)) if (esta(q)) pasos.push(0); }
+    else { const n = E.sit === 'ordago' ? ORD : E.n, i = [1, 2, 3, 4].map(k => Motor.turno((Motor.turno(p) - k + 4) % 4)).find(q => (q - p) % 2 && esta(q)), uno = i % 2 ? 0 : 1; if (!z.includes(n)) z.push(n); if (!lejos && n !== ORD) z.push(ORD); if (n === ORD) jug = i; for (const q of Motor.antes(i)) if (esta(q)) pasos.push(0); pasos.push(n); if (uno !== p && esta(uno)) pasos.push(0); } // te envida el último contrario que habla antes que tú
     return { l: E.K, on, z, s, pasos, jug, corta: +E.corta, ronda: +E.ronda };
   }
   async function pinta() {
@@ -34,7 +34,7 @@
     const W = datos.reduce((a, d) => a + d.w, 0), tot = cant.map((_, i) => datos.reduce((a, d) => a + d.w * d.fr[i], 0) / W), T = cant.map(c => [nombre(c, abre), ...TINTA(c)]), quien = `${E.nos === E.ellos ? `A ${E.nos} iguales` : `Con ${E.nos} a ${E.ellos}`}, ${SITIO[E.pos]}`, q = i => U.pct(tot[i], 0), dice = E.sit === 'ordago' ? 'un órdago' : `un envite de ${E.n}`;
     $('#e-resumen').innerHTML = abre ? `${quien} envida ${AL[E.K]} el <b>${U.pct(1 - tot[0], 0)}</b> de las veces que le toca hablar sin que nadie haya envidado${((v) => v.length ? ': ' + U.lista(v.map(([c, i], k) => `${c === ORD ? 'órdago' : c + (k ? '' : ' tantos')} el ${q(i)}`)) : '')(cant.map((c, i) => [c, i]).slice(1).filter(x => tot[x[1]] >= .005))}.` : `${quien} no quiere ${dice} ${AL[E.K]} el <b>${q(0)}</b> de las veces y lo quiere${cant.length > 2 ? ' sin más' : ''} el ${q(1)}${(v => v.length ? `; ${U.lista(v.map(([c, i]) => `${c === ORD ? 'echa un órdago' : `envida ${c} más`} el ${q(i)}`))}` : '')(cant.map((c, i) => [c, i]).slice(2).filter(x => tot[x[1]] >= .005))}.`;
     $('#e-claves').innerHTML = T.map(x => `<li><i style="background:${x[1]}"></i>${x[0]}</li>`).join('');
-    caja.innerHTML = datos.map((d, k) => `<button class="fila-e" data-f="${k}" aria-label="${d.n}: ${T.map((x, i) => x[0] + ' ' + U.pct(d.fr[i], 0)).join(', ')}"><span>${d.n}</span><span class="tira">${d.fr.map((x, i) => x < .004 ? '' : `<i style="flex:${x} 0 0;background:${T[i][1]};color:${T[i][2] ? '#1f1510' : '#fcf5e4'}">${x >= .085 ? U.pct(x, 0) : ''}</i>`).join('')}</span></button>`).join('') + '<div class="globo" id="e-globo" hidden></div>';
+    caja.innerHTML = datos.map((d, k) => `<button class="fila-e" data-f="${k}" aria-label="${d.n}: ${T.map((x, i) => x[0] + ' ' + U.pct(d.fr[i], 0)).join(', ')}"><span>${d.n}</span><span class="tira">${d.fr.map((x, i) => x < .004 ? '' : `<i style="flex:${x} 0 0;background:${T[i][1]};color:${T[i][2] ? '#1f1510' : '#f7ecd0'}">${x >= .085 ? U.pct(x, 0) : ''}</i>`).join('')}</span></button>`).join('') + '<div class="globo" id="e-globo" hidden></div>';
   }
   function globo(k) {
     const g = $('#e-globo'), b = $(`#e-filas [data-f="${k}"]`); if (!g || !b) return; const abre = E.sit === 'abre', d = datos[k], m = d.ev.indexOf(Math.max(...d.ev));

@@ -6,11 +6,11 @@
 
   // --- escalera: filas = las dos cartas mayores, columnas = las dos menores
   const filas = [], cols = []; for (let b = 7; b >= 0; b--) for (let a = 7; a >= b; a--) filas.push([a, b]); for (let c = 0; c < 8; c++) for (let d = 0; d <= c; d++) cols.push([c, d]);
-  const T = 20, X0 = 36, Y0 = 34, COLOR = ['#2c4a80', '#6a86b3', '#b3c0cf', '#ddd0b2', '#e6b299', '#cc6a50', '#a3281a'], CORTES = { ventaja: [-2, -1, -POCO, POCO, 1, 2], mesa: [.03, .1, .3, .7, .9, .97] };
-  const tono = x => COLOR[CORTES[E.vista].filter(c => x > c).length];
+  const T = 20, X0 = 36, Y0 = 34, COLOR = ['#2c4a80', '#6a86b3', '#b3c0cf', '#d8c9a3', '#e6b299', '#cc6a50', '#a3281a'], CORTES = { ventaja: [-POCO, POCO], mesa: [.03, .1, .3, .7, .9, .97] }, HACER = ['#33528a', '#d8c9a3', '#b23423'];
+  const tono = x => (E.vista === 'mesa' ? COLOR : HACER)[CORTES[E.vista].filter(c => x > c).length];
   function escalera() {
     let s = ''; filas.forEach(([a, b], i) => { s += `<text x="${X0 - 7}" y="${Y0 + i * T + 14}" text-anchor="end">${L[a]}${L[b]}</text>`; cols.forEach(([c, d], j) => { if (c > b) return; const k = Motor.id([a, b, c, d]); s += `<rect data-k="${k}" x="${X0 + j * T + 1}" y="${Y0 + i * T + 1}" width="18" height="18" rx="2"/>`; }); });
-    cols.forEach(([c, d], j) => { s += `<text x="${X0 + j * T + 10}" y="${Y0 - 8}" text-anchor="middle">${L[c]}${L[d]}</text>`; });
+    cols.forEach(([c, d], j) => { s += `<text x="${X0 + j * T + 10}" y="${Y0 - 20}" text-anchor="middle">${L[c]}</text><text x="${X0 + j * T + 10}" y="${Y0 - 6}" text-anchor="middle">${L[d]}</text>`; });
     $('#escalera').innerHTML = `<svg viewBox="0 0 ${X0 + 36 * T + 2} ${Y0 + 36 * T + 2}" role="img" aria-label="Las 330 manos coloreadas según convenga cortar o dar mus. La misma información está en la tabla por tipo de mano y en el buscador."><g class="ejes">${s.replace(/<rect[^>]*>/g, '')}</g><g class="celdas">${(s.match(/<rect[^>]*>/g) || []).join('')}</g><rect class="foco" width="22" height="22" rx="3" fill="none"/></svg>`;
   }
   const TIPOS = [['Duples', r => r.pares === 'duples'], ['Medias', r => r.pares === 'medias'], ['Treinta y una', r => r.pts === 31], ['Otro juego, con par', r => r.juego && r.pares], ['Otro juego, sin par', r => r.juego], ['Dos reyes', r => r.pares && r.de === 7], ['Dos ases', r => r.pares && r.de === 0], ['Otro par', r => r.pares], ['Ni pares ni juego', () => true]];
@@ -23,7 +23,7 @@
     const g = E.corrido ? null : Motor.gana(E.nos, E.ellos, somos), u = Motor.tanto(E.nos, E.ellos), quien = E.corrido ? `a quien habla el ${E.pos + 1}.º` : E.pos ? `al ${NOM[E.pos].toLowerCase()}` : 'a la mano';
     $('#resumen').innerHTML = `${E.corrido ? 'En la primera mano de la partida' : E.nos === E.ellos ? `A ${E.nos} iguales` : `Con ${E.nos} a ${E.ellos}`}${E.van ? `, con ${E.van === 1 ? 'un mus' : 'dos mus'} y ${E.quedan} ${E.quedan === 1 ? 'carta' : 'cartas'} en el mazo` : ''}, ${quien} le conviene cortar con el <b>${U.pct(f, 0)}</b> de las manos${E.van ? ' al azar' : ''} y dar mus con el <b>${U.pct(d, 0)}</b>. En el resto hay menos de medio tanto de diferencia y manda el estilo. ${E.van ? '' : `En una mesa normal corta el ${U.pct(z, 0)} de las veces. `}${g === null ? '' : `Antes de ver las cartas ganáis el juego el ${U.pct(g)} de las veces. Un tanto más os daría ${U.n1(u * 100)} juegos más de cada cien.`}`;
     $('#tipos').innerHTML = `<div class="barra tipo cab"><span></span><span>Cuánto se corta en la mesa</span><span></span><span>Ventaja de cortar</span></div>` + TIPOS.map((t, i) => `<div class="barra tipo"><span>${t[0]}</span><i style="--w:${(100 * c[i][1] / c[i][0]).toFixed(1)}%"></i><span>${U.pct(c[i][1] / c[i][0], 0)}</span><span>${signo(c[i][2] / c[i][0])}</span></div>`).join('');
-    $('#l-izq').textContent = E.vista === 'mesa' ? 'Se da mus casi siempre' : 'Dar mus gana más de 2 tantos'; $('#l-cen').textContent = E.vista === 'mesa' ? 'Unas veces sí y otras no' : 'Menos de medio tanto'; $('#l-der').textContent = E.vista === 'mesa' ? 'Se corta casi siempre' : 'Cortar gana más de 2 tantos'; detalle(sel);
+    $('.leyenda .paleta').innerHTML = (E.vista === 'mesa' ? COLOR : HACER).map(c => `<i style="background:${c}"></i>`).join(''); $('#l-izq').textContent = E.vista === 'mesa' ? 'Se da mus casi siempre' : 'Da mus'; $('#l-cen').textContent = E.vista === 'mesa' ? 'Unas veces sí y otras no' : 'Como prefieras'; $('#l-der').textContent = E.vista === 'mesa' ? 'Se corta casi siempre' : 'Corta'; detalle(sel);
   }
   function detalle(k) {
     sel = k; const h = Motor.MANOS[k], r = document.querySelector(`#escalera [data-k="${k}"]`), f = $('#escalera .foco'); f.setAttribute('x', +r.getAttribute('x') - 2); f.setAttribute('y', +r.getAttribute('y') - 2);
@@ -47,9 +47,9 @@
   $('#busca').addEventListener('input', e => { const M = { '1': 0, '2': 0, A: 0, '4': 1, '5': 2, '6': 3, '7': 4, S: 5, C: 6, R: 7, '3': 7 }, r = [...e.target.value.toUpperCase()].filter(c => c in M).map(c => M[c]); if (r.length === 4) { fijo = true; detalle(Motor.id(r)); } });
 
   // --- quién acaba cortando, con el tanteo empatado
-  const TINTA = ['#33528a', '#a3281a', '#7fa0cf', '#e08c69', '#ddd0b2'], QUIEN = ['Corta la mano', 'Corta el segundo', 'Corta el tercero', 'Corta el postre', 'Hay mus'];
+  const TINTA = ['#33528a', '#a3281a', '#7fa0cf', '#e08c69', '#d8c9a3'], CORTA = ['Corta la mano', 'Corta el segundo', 'Corta el tercero', 'Corta el postre'];
   function apila() {
-    const G = Motor.idx.G, F = G.map(g => { const m = Motor.idx.mesa[g + '-' + g]; return [m[1], m[2], m[3], m[4], m[0]]; });
+    const G = Motor.idx.G, O = [0, 1, 2, 3].map(Motor.turno), QUIEN = [...O.map(p => CORTA[p]), 'Hay mus'], F = G.map(g => { const m = Motor.idx.mesa[g + '-' + g]; return [...O.map(p => m[1 + p]), m[0]]; });
     $('#quien').innerHTML = `<ul class="claves">${QUIEN.map((t, i) => `<li><i style="background:${TINTA[i]}"></i>${t}</li>`).join('')}</ul><div class="apila">${F.map((f, k) => `<span>${G[k]} iguales</span><div role="img" aria-label="${QUIEN.map((t, i) => t + ' ' + U.pct(f[i], 0)).join(', ')}">${f.map((v, i) => v < .004 ? '' : `<i style="flex:${v} 0 0;background:${TINTA[i]}${i > 1 ? ';color:#1f1510' : ''}" title="${QUIEN[i]}: ${U.pct(v, 0)}">${v >= .07 ? U.pct(v, 0) : ''}</i>`).join('')}</div>`).join('')}</div>`;
   }
   // --- precio de un envite

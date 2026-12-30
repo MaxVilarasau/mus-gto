@@ -16,7 +16,7 @@
       const am = Math.floor(n / 5), pi = n % 5; let s = '';
       for (let i = 0; i < am; i++) s += Naipes.palo('o');
       const F = ['M3 8C3 4 6 2.500 9.500 3S16 6 15.500 9.500S11.500 14.500 8 14S3 12 3 8Z', 'M3.500 9C3 5.500 5 3.500 8.500 3S15 4.500 15.500 8S13 14 9.500 14.500S4 12.500 3.500 9Z'];
-      for (let i = 0; i < pi; i++) s += `<svg width="17" height="17" viewBox="0 0 18 18" aria-hidden="true"><path d="${F[i % 2]}" fill="#cfc7b3" stroke="#1f1510" stroke-width="1.500"/><path d="M6 7C6.500 5.800 7.600 5.200 9 5.200" stroke="#f6ebd1" stroke-width="1.500" fill="none" stroke-linecap="round"/></svg>`;
+      for (let i = 0; i < pi; i++) s += `<svg width="17" height="17" viewBox="0 0 18 18" aria-hidden="true"><path d="${F[i % 2]}" fill="#cdc2a4" stroke="#1f1510" stroke-width="1.500"/><path d="M6 7C6.500 5.800 7.600 5.200 9 5.200" stroke="#f2e4c2" stroke-width="1.500" fill="none" stroke-linecap="round"/></svg>`;
       return `<span class="piedras" role="img" aria-label="${n} tantos">${s}</span>`;
     },
     // diferencia en tantos, en palabras; a partir de 5 ya no aporta nada afinar

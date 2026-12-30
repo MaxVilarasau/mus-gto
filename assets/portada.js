@@ -4,11 +4,11 @@
   const $ = s => document.querySelector(s), mano = $('#mano'), preg = $('#pregunta'), acc = $('#acciones');
   // la primera mano está elegida; las siguientes salen de la baraja
   let sit = { m: [{ n: 12, p: 'c' }, { n: 3, p: 'e' }, { n: 7, p: 'b' }, { n: 6, p: 'o' }], pos: 3, nos: 23, ellos: 31 };
-  const DICHO = ['Eres mano y hablas primero.', 'Vas segundo y la mano ha dado mus.', 'Vas tercero: tu compañero y el segundo han dado mus.', 'Eres postre y los otros tres han dado mus.'];
+  const dicho = p => { const n = Motor.turno(p); return p === 0 ? 'Eres mano y hablas primero.' : p === 3 ? 'Eres postre y los otros tres han dado mus.' : p === 1 ? n === 2 ? 'Vas segundo y los dos contrarios han dado mus.' : 'Vas segundo y la mano ha dado mus.' : n === 1 ? 'Vas tercero y tu compañero, que es mano, ha dado mus.' : 'Vas tercero: tu compañero y el segundo han dado mus.'; };
   function pinta() {
     mano.innerHTML = sit.m.map(U.carta).join('');
     const t = sit.nos === sit.ellos ? `Vais a ${sit.nos} iguales.` : `Vais ${sit.nos} a ${sit.ellos}.`;
-    preg.innerHTML = `<p>${t} ${DICHO[sit.pos]}<br><strong>¿Qué dices?</strong></p>`;
+    preg.innerHTML = `<p>${t} ${dicho(sit.pos)}<br><strong>¿Qué dices?</strong></p>`;
     acc.innerHTML = '<button class="boton az dicho" data-v="mus">Mus</button><button class="boton ro dicho" data-v="corto">Envido</button>';
   }
   async function responde(v) {
