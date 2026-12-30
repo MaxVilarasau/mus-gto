@@ -43,7 +43,7 @@ struct Tablas {
 
 EN float expf_(float x) { if (x < -80) return 0; if (x > 80) x = 80; const float y = x * 1.44269504f; int i = (int)(y + (y < 0 ? -.5f : .5f)); const float f = (y - i) * .693147181f; const float p = 1 + f * (1 + f * (.5f + f * (.166666667f + f * (.0416666667f + f * (.00833333f + f * .00138889f))))); union { int i; float f; } u; u.i = (i + 127) << 23; return p * u.f; }
 EN float logf_(float x) { if (x <= 1e-30f) return -69; union { float f; int i; } u; u.f = x; int e = ((u.i >> 23) & 255) - 127; u.i = (u.i & 0x7fffff) | 0x3f800000; float m = u.f; if (m > 1.41421356f) { m *= .5f; e++; } const float z = (m - 1) / (m + 1), y = z * z; return 2 * z * (1 + y * (.333333333f + y * (.2f + y * (.142857143f + y * .111111111f)))) + e * .693147181f; }
-// costumbre de la mesa: con qué frecuencia se hace cada cosa, sin mirar el sitio, ni el marcador, ni lo que han dicho los demás. De ahí solo se sale si se ganan tantos bastantes.
+// costumbre de la mesa: con qué frecuencia se hace cada cosa, sin mirar el sitio, ni el tanteo, ni lo que han dicho los demás. De ahí solo se sale si se ganan tantos bastantes.
 // Las cifras son medias entre todas las manos del lance: se envida sobre todo con lo mejor y alguna vez de farol, y se quiere con la parte buena. m: parte de las manos que hay por delante
 struct Costumbre { float envida[5], paga2, sube, ordago; };     // envida: abrir (grande, chica, pares, juego, punto); paga2: querer un envite de 2; sube: subir en vez de querer; ordago: parte de lo anterior que es órdago
 static const Costumbre COST = {{.07f, .04f, .12f, .20f, .05f}, .42f, .12f, .002f};

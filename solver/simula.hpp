@@ -2,20 +2,20 @@
 #pragma once
 #include "modelo.hpp"
 namespace mus {
-struct Azar { uint64_t s; Azar(uint64_t x) : s(x * 0x9E3779B97F4A7C15ull + 1) {} uint64_t sig() { uint64_t z = (s += 0x9E3779B97F4A7C15ull); z = (z ^ (z >> 30)) * 0xBF58476D1CE4E5B9ull; z = (z ^ (z >> 27)) * 0x94D049BB133111EBull; return z ^ (z >> 31); } float u() { return (sig() >> 40) * (1.f / 16777216.f); } int n(int k) { return (int)((sig() >> 32) * (uint64_t)k >> 32); } };
 struct Jugado { i8 tipo, lado; i16 st; };                       // tipo: 0 se enseña, 1 negado, 2 sin envite
 struct Simulador {
   Modelo &M; const Tablas &T; std::vector<float> sg[RO][4][NS]; Arbol ar[10]; float cum[2][36];
   Simulador(Modelo &m) : M(m), T(*m.T) {
     Mesa &A = *M.A; for (int k = 0; k < 10; k++) ar[k].monta(k == 9 ? 15 : Mesa::quienes(k), A.nz, A.z, A.ns, A.s, A.prof);
-    for (int r = 0; r < RO; r++) for (int c = 0; c < 4; c++) { float x[4][NH]; M.creencias(r, c, x); memcpy(A.b, x, sizeof x); A.creencias(); for (int i = 0; i < NS; i++) { const int l = i == SG ? LG : i == SC ? LC : i == ST ? LT : i < SJ ? LP : LJ, on = i < 2 || i == ST ? 15 : Mesa::quienes((i - 2) % 9); A.R[i] = M.R[r][c][i].data(); A.reloj[i] = 0; A.M.pon(M.a, M.b, M.W); A.utilInicial(); A.carga(i, l, on, 40 - std::max(M.a, M.b)); M.L->inicio(); M.L->suave(-1); const int nr = M.L->A.nr; sg[r][c][i].resize(nr * MC); for (int k = 4; k < nr; k++) memcpy(&sg[r][c][i][k * MC], M.L->sig[k], MC * 4); } } }
-  int mazo[40], nm, tira[64], nt, m[4][4]; i16 h[4], h1[4]; int fc, fr; Jugado uj[4]; // manos a principio de la ronda 1; quién cortó y en qué ronda
+    for (int r = 0; r < RO; r++) for (int c = 0; c < 4; c++) { float x[4][NH]; M.mediaRonda(r, c, x); memcpy(A.b, x, sizeof x); A.creencias(); for (int i = 0; i < NS; i++) { const int l = i == SG ? LG : i == SC ? LC : i == ST ? LT : i < SJ ? LP : LJ, on = i < 2 || i == ST ? 15 : Mesa::quienes((i - 2) % 9); A.R[i] = M.R[r][c][i].data(); A.reloj[i] = 0; A.M.pon(M.a, M.b, M.W); A.utilInicial(); A.carga(i, l, on, 40 - std::max(M.a, M.b)); M.L->inicio(); M.L->suave(-1); const int nr = M.L->A.nr; sg[r][c][i].resize(nr * MC); for (int k = 4; k < nr; k++) memcpy(&sg[r][c][i][k * MC], M.L->sig[k], MC * 4); } } }
+  int mazo[40], nm, tira[64], nt, m[4][4]; i16 h[4]; int fc, fr, e, em[42], nq[42]; i16 hm[42][4]; bool nueva; Jugado uj[4]; // fc y fr: quién cortó y en qué ronda. em, nq y hm: estado, cartas del mazo y manos en cada ronda; nueva: ya se ha vuelto a barajar
+  void (*mira)(Simulador &, int) = nullptr;                                         // se llama cuando los cuatro han dado mus, antes de tirar
   static int rango(int c) { return c < 8 ? 7 : c < 16 ? 0 : 1 + (c - 16) / 4; }
   i16 ident(const int *c) const { int r[4]; for (int k = 0; k < 4; k++) r[k] = rango(c[k]); std::sort(r, r + 4, std::greater<int>()); return T.id[r[0] * 512 + r[1] * 64 + r[2] * 8 + r[3]]; }
   void baraja(Azar &g) { for (int i = 0; i < 40; i++) mazo[i] = i; for (int i = 39; i > 0; i--) std::swap(mazo[i], mazo[g.n(i + 1)]); nm = 40; nt = 0; }
-  int roba(Azar &g) { if (!nm) { nm = nt; memcpy(mazo, tira, nt * 4); nt = 0; for (int i = nm - 1; i > 0; i--) std::swap(mazo[i], mazo[g.n(i + 1)]); } return mazo[--nm]; }
+  int roba(Azar &g) { if (!nm) { nueva = true; nm = nt; memcpy(mazo, tira, nt * 4); nt = 0; for (int i = nm - 1; i > 0; i--) std::swap(mazo[i], mazo[g.n(i + 1)]); } return mazo[--nm]; }
   void descarta(int p, int K, Azar &g) { int q[8]; for (int r = 0; r < 8; r++) q[r] = M.D->cu[K][r]; int v = 0, c[4]; for (int k = 0; k < 4; k++) { const int r = rango(m[p][k]); if (q[r] > 0) { q[r]--; c[v++] = m[p][k]; } else tira[nt++] = m[p][k]; } memcpy(m[p], c, v * 4); for (int k = v; k < 4; k++) m[p][k] = -1; }
-  int elige(int r, int p, Azar &g) { const i16 *de = M.D->de[h[p]]; const int nd = M.D->nde[h[p]]; const float *d = &M.del[r][p][M.dk[h[p]]]; float u = g.u(); for (int k = 0; k + 1 < nd; k++) { if (u < d[k]) return de[k]; u -= d[k]; } return de[nd - 1]; }
+  int elige(int e, int p, Azar &g) { const i16 *de = M.D->de[h[p]]; const int nd = M.D->nde[h[p]]; const float *d = &M.del[e][p][M.dk[h[p]]]; float u = g.u(); for (int k = 0; k + 1 < nd; k++) { if (u < d[k]) return de[k]; u -= d[k]; } return de[nd - 1]; }
   // juega un lance: quién se lo lleva y por cuánto
   Jugado lance(int r, int c, int l, Azar &g, double *abre) {
     int on = 0; for (int p = 0; p < 4; p++) if (T.cl[l][h[p]] >= 0) on |= 1 << p; if (l == LT) on = 15; const int gana = mejor(l, on); if (l < 2 || l == LT || Mesa::patron(on) >= 0) {
@@ -34,9 +34,14 @@ struct Simulador {
   double una(Azar &g, Res *R, int fp = -1, int fh = -1, int fK = -1, int fcorta = -1, double *neto = nullptr) {
     baraja(g); if (fp >= 0) { int c[8]; for (int r = 0; r < 8; r++) c[r] = T.cnt[fh][r]; int v = 0; for (int i = 39; i >= 0 && v < 4; i--) { const int r = rango(mazo[i]); if (c[r]) { c[r]--; m[fp][v++] = mazo[i]; mazo[i] = mazo[--nm]; } } for (int i = nm - 1; i > 0; i--) std::swap(mazo[i], mazo[g.n(i + 1)]); }
     for (int p = 0; p < 4; p++) { if (p != fp) for (int k = 0; k < 4; k++) m[p][k] = mazo[--nm]; h[p] = ident(m[p]); }
-    int r = 0, c = -1, vueltas = 0; while (true) { const int q = std::min(r, RO - 1); for (int p = 0; p < 4 && c < 0; p++) { bool corta = g.u() >= M.mu[q][p][h[p]]; if (fp >= 0 && r == 0) { if (p == fp) corta = fcorta > 0; else if (corta && (p < fp || (fcorta == 0 && fK >= 0))) return -1; } if (corta) c = p; } if (c >= 0) break;
-      for (int p = 0; p < 4; p++) descarta(p, p == fp && r == 0 && fK >= 0 ? fK : elige(q, p, g), g); for (int p = 0; p < 4; p++) { const int q2 = (3 - p); for (int k = 0; k < 4; k++) if (m[q2][k] < 0) m[q2][k] = roba(g); } for (int p = 0; p < 4; p++) h[p] = ident(m[p]); if (!r) memcpy(h1, h, sizeof h); r++; if (++vueltas > 40) { c = 3; break; } }
-    fc = c; fr = r; const int q = std::min(r, RO - 1); Jugado j[4]; bool hj = false; for (int p = 0; p < 4; p++) hj |= T.jv[h[p]] > 0; int a = M.a, b = M.b; bool ya = false; double ab[5] = {0}; for (int l = 0; l < 4; l++) { const int L = l == 3 && !hj ? LT : l; if (ya) { j[l] = {2, -1, 0}; continue; } j[l] = lance(q, c, L, g, ab); if (j[l].tipo == 0 && j[l].st == ORD) ya = true; if (R) { R->hab[L]++; R->env[L] += ab[L]; } }
+    nueva = false; e = 0; return desde(g, 0, false, R, fp, fK, fcorta, neto);
+  }
+  // sigue la mano desde la ronda r. dado: los cuatro acaban de dar mus y falta tirar
+  double desde(Azar &g, int r, bool dado, Res *R, int fp, int fK, int fcorta, double *neto) {
+    const int r0 = r; int c = -1; while (true) { if (!dado) { em[r] = e; nq[r] = nm; memcpy(hm[r], h, sizeof h); for (int p = 0; p < 4 && c < 0; p++) { bool corta = g.u() >= M.mu[e][p][h[p]]; if (fp >= 0 && r == r0 && fcorta >= 0) { if (p == fp) corta = fcorta > 0; else if (corta && (p < fp || (fcorta == 0 && fK >= 0))) return -1; } if (corta) c = p; } if (c >= 0) break; if (mira) mira(*this, r); } dado = false;
+      // se tira y se sirve de una vez a cada uno, empezando por la mano; si se acaba el mazo, se baraja todo lo tirado
+      const int n0 = nm; int pedidas = 0; for (int p = 0; p < 4; p++) { descarta(p, p == fp && r == r0 && fK >= 0 ? fK : elige(e, p, g), g); for (int k = 0; k < 4; k++) pedidas += m[p][k] < 0; } for (int p = 0; p < 4; p++) for (int k = 0; k < 4; k++) if (m[p][k] < 0) m[p][k] = roba(g); for (int p = 0; p < 4; p++) h[p] = ident(m[p]); e = destino(e, n0, pedidas); if (++r > 40) { c = 3; break; } }
+    fc = c; fr = r; const int q = RONDA[e]; Jugado j[4]; bool hj = false; for (int p = 0; p < 4; p++) hj |= T.jv[h[p]] > 0; int a = M.a, b = M.b; bool ya = false; double ab[5] = {0}; for (int l = 0; l < 4; l++) { const int L = l == 3 && !hj ? LT : l; if (ya) { j[l] = {2, -1, 0}; continue; } j[l] = lance(q, c, L, g, ab); if (j[l].tipo == 0 && j[l].st == ORD) ya = true; if (R) { R->hab[L]++; R->env[L] += ab[L]; } }
     memcpy(uj, j, sizeof j); const int t = tantea(j, a, b, neto); const double v = t >= 0 ? t : 1 - M.W[b * 40 + a]; if (R) { R->n++; R->v += v; R->v2 += v * v; if (r) R->mus1++; else R->corta[c]++; R->rondas += r; R->ord += ya; R->fin += t >= 0; if (t < 0) { R->ta += a - M.a; R->tb += b - M.b; } } return v;
   }
 };

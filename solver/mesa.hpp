@@ -1,4 +1,4 @@
-// Mus GTO · mesa. De lo que se cree de cada mano a los cinco lances resueltos y a lo que vale cada mano con el marcador que sea.
+// Mus GTO · mesa. De lo que se cree de cada mano a los cinco lances resueltos y a lo que vale cada mano con el tanteo que sea.
 // Como el núcleo, sin biblioteca estándar: sirve igual para el programa que para la página.
 #pragma once
 #include "nucleo.hpp"
