@@ -14,11 +14,11 @@
   async function responde(v) {
     acc.querySelectorAll('button').forEach(b => { b.disabled = true; });
     try {
-      const t = await Motor.tabla(sit.pos, sit.nos, sit.ellos), r = Motor.valorar(t, U.rangos(sit.m), sit.nos, sit.ellos), L = v === 'corto' ? -r.tantos : r.tantos;
+      const par = sit.pos % 2 === 0, t = await Motor.tablas(par ? sit.nos : sit.ellos, par ? sit.ellos : sit.nos), r = Motor.valorar(t, 0, sit.pos, U.rangos(sit.m), sit.nos, sit.ellos), L = v === 'corto' ? -r.tantos : r.tantos, igual = Math.abs(r.tantos) <= Motor.POCO;
       const mejor = r.dif > 0 ? 'cortar' : 'dar mus', a = Math.max(r.cortar, r.mus), b = Math.min(r.cortar, r.mus);
-      let s; if (Math.abs(r.tantos) <= .1) s = `Da casi lo mismo: con esta mano ganáis el juego el ${U.pct(a)} de las veces cortes o no.`;
+      let s; if (igual) s = `Las dos valen: con esta mano ganáis el juego el ${U.pct(a)} de las veces, y entre cortar y dar mus hay menos de medio tanto.`;
       else s = `${L <= 0 ? 'Bien dicho.' : 'El modelo no lo ve así.'} Lo mejor es ${mejor}: ganáis el juego el ${U.pct(a)} de las veces, frente al ${U.pct(b)} si ${r.dif > 0 ? 'das mus' : 'cortas'}. La diferencia equivale a ${U.tantos(r.tantos)}.`;
-      if (r.dif <= 0 && Math.abs(r.tantos) > .1) s += r.mejor.guarda.length ? ` Guarda ${U.nombra(r.mejor.guarda)}.` : ' Y tira las cuatro.';
+      if (r.dif <= 0 && !igual) s += r.mejor.guarda.length ? ` Guarda ${U.nombra(r.mejor.guarda)}.` : ' Y tira las cuatro.';
       preg.innerHTML = `<p>${s}</p>`;
       acc.innerHTML = '<button class="boton blanco" data-v="otra">Otra mano</button><a class="boton" href="jugar.html">Entrenar</a>'; acc.querySelector('button').focus({ preventScroll: true });
     } catch (e) { preg.innerHTML = `<p>${e.message}. Recarga la página para intentarlo otra vez.</p>`; acc.innerHTML = '<button class="boton blanco" onclick="location.reload()">Recargar</button>'; }

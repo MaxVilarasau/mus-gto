@@ -1,8 +1,8 @@
-/* Mus GTO. Motor: lee las tablas del solver y valora cortar, dar mus, cada descarte y cada envite.
+/* Mus GTO. Motor: lee las tablas del modelo y valora cortar, dar mus y cada descarte. Los envites se resuelven aparte, en obrero.js.
    Rangos: 0 as (1 y 2), 1 cuatro, 2 cinco, 3 seis, 4 siete, 5 sota, 6 caballo, 7 rey (12 y 3) */
 (function (g) {
   'use strict';
-  const CNT = [8, 4, 4, 4, 4, 4, 4, 8], PTS = [1, 4, 5, 6, 7, 10, 10, 10], LETRA = ['1', '4', '5', '6', '7', 'S', 'C', 'R'];
+  const CNT = [8, 4, 4, 4, 4, 4, 4, 8], PTS = [1, 4, 5, 6, 7, 10, 10, 10], LETRA = ['1', '4', '5', '6', '7', 'S', 'C', 'R'], NH = 330, TOPE = .03;
   const MANOS = [], ID = new Map();
   for (let a = 7; a >= 0; a--) for (let b = a; b >= 0; b--) for (let c = b; c >= 0; c--) for (let d = c; d >= 0; d--) { ID.set(a * 512 + b * 64 + c * 8 + d, MANOS.length); MANOS.push([a, b, c, d]); }
   const comb = (n, k) => { if (k < 0 || k > n) return 0; let r = 1; for (let i = 0; i < k; i++) r = r * (n - i) / (i + 1); return r; };
@@ -14,93 +14,85 @@
     const c = new Array(8).fill(0); h.forEach(r => c[r]++); const pts = h.reduce((s, r) => s + PTS[r], 0), dos = [], tres = [], cua = [];
     for (let r = 7; r >= 0; r--) { if (c[r] === 4) cua.push(r); if (c[r] === 3) tres.push(r); if (c[r] === 2) dos.push(r); }
     const pares = cua.length || dos.length === 2 ? 'duples' : tres.length ? 'medias' : dos.length ? 'par' : null;
-    return { pts, juego: pts >= 31, pares, de: cua[0] ?? tres[0] ?? dos[0] ?? null, de2: cua.length ? cua[0] : dos[1] ?? null };
+    return { pts, juego: pts >= 31, pares, de: cua[0] ?? tres[0] ?? dos[0] ?? null, de2: cua.length ? cua[0] : dos[1] ?? null, reyes: c[7], ases: c[0] };
   }
-  // descartes posibles de una mano: máscara sobre las cuatro cartas (en el orden dado) y distribución exacta de lo que queda
+  // descartes posibles de una mano: máscara sobre las cuatro cartas (en el orden dado) y, por cada cosa que puede salir, la mano que queda y lo que ha salido
   const cacheD = new Map();
   function descartes(h) {
     const key = h.join(); if (cacheD.has(key)) return cacheD.get(key);
     const left = CNT.slice(); h.forEach(r => left[r]--); const out = [], vistos = new Set();
     for (let m = 1; m < 16; m++) {
       const keep = h.filter((_, k) => !(m >> k & 1)), kk = [...keep].sort().join(); const rep = vistos.has(kk); vistos.add(kk);
-      const n = 4 - keep.length, tot = comb(36, n), d = [], cur = [];
-      if (!rep) (function rec(r, rem, w) { if (r === 8) { if (!rem) d.push([id(keep.concat(cur)), w / tot]); return; }
+      const n = 4 - keep.length, d = [], cur = [];
+      if (!rep) (function rec(r, rem, w) { if (r === 8) { if (!rem) d.push([id(keep.concat(cur)), w, cur.slice()]); return; }
         for (let t = 0; t <= rem && t <= left[r]; t++) { for (let i = 0; i < t; i++) cur.push(r); rec(r + 1, rem - t, w * comb(left[r], t)); for (let i = 0; i < t; i++) cur.pop(); } })(0, n, 1);
       out.push({ mask: m, n, guarda: keep, clave: kk, rep, dist: d });
     }
     out.forEach(o => { if (o.rep) o.dist = out.find(x => x.clave === o.clave && !x.rep).dist; });
     cacheD.set(key, out); return out;
   }
+  // costumbre al descartar: lo que recomiendan los manuales, sin mirar sitio ni marcador (igual que en el solver)
+  function costumbreTirar(guarda, h) {
+    const K = new Array(8).fill(0), c = new Array(8).fill(0); guarda.forEach(r => K[r]++); h.forEach(r => c[r]++); let w = 1;
+    for (let i = K[7]; i < Math.min(3, c[7]); i++) w *= .04; for (let i = 0; i < K[0]; i++) w *= K[7] >= 2 && i === 0 ? .8 : .25;
+    for (let i = 0; i < c[6]; i++) w *= i < K[6] ? 1 : .6; for (let i = 0; i < c[5]; i++) w *= i < K[5] ? .7 : 1;
+    for (let r = 1; r < 5; r++) if (K[r]) { w *= K[r] >= 2 ? .4 : .12; if (K[r] === 3) w *= 2; } return w;
+  }
 
   const M = { MANOS, PROB, CNT, PTS, LETRA, id, rango, rasgos, descartes, comb, idx: null };
-  const base = (document.currentScript ? document.currentScript.src : location.href).replace(/[^/]*$/, '') + 'datos/';
-  const cache = new Map();
-  const bin = n => { if (!cache.has(n)) cache.set(n, fetch(base + n).then(r => { if (!r.ok) throw new Error('No se han podido cargar los datos (' + r.status + ')'); return r.arrayBuffer(); }).then(b => new Uint16Array(b)).catch(e => { cache.delete(n); throw e; })); return cache.get(n); };
-  let listo; M.cargar = () => listo || (listo = fetch(base + 'indice.json').then(r => { if (!r.ok) throw new Error('No se han podido cargar los datos (' + r.status + ')'); return r.json(); }).then(j => { M.idx = j; return j; }).catch(e => { listo = null; throw e; }));
+  const raiz = (document.currentScript ? document.currentScript.src : location.href).replace(/[^/]*$/, ''), base = raiz + 'datos/';
+  const falla = r => { if (!r.ok) throw new Error('No se han podido cargar los datos (' + r.status + ')'); return r; };
+  let listo; M.cargar = () => listo || (listo = fetch(base + 'modelo.json').then(r => falla(r).json()).then(j => { M.idx = j; return j; }).catch(e => { listo = null; throw e; }));
 
   // probabilidad de que la pareja mano gane el juego con el marcador x (mano) - y (postre), al repartir
   M.W = (x, y) => x >= 40 ? 1 : y >= 40 ? 0 : M.idx.W[x][y];
   M.gana = (nos, ellos, somosMano) => somosMano ? M.W(nos, ellos) : 1 - M.W(ellos, nos);
-  // lo que vale un tanto con ese marcador, en probabilidad de ganar el juego (media de ser mano y no serlo)
-  M.tanto = (n, e) => { const f = (a, b) => (M.gana(a, b, true) + M.gana(a, b, false)) / 2; const lim = (a, b) => a >= 40 ? 1 : b >= 40 ? 0 : f(a, b); return Math.max(.004, (lim(n + 1, e) - lim(n, e + 1)) / 2); };
-  const nombre = a => 'ev-' + String(a).padStart(2, '0') + '.bin';
-  function tramo(x) { const G = M.idx.G; let i = 0; while (i + 1 < G.length && G[i + 1] <= x) i++; const i2 = Math.min(i + 1, G.length - 1); return [i, i2, i2 > i ? (x - G[i]) / (G[i2] - G[i]) : 0]; }
+  // lo que vale un tanto con ese marcador, en probabilidad de ganar el juego. Tras la mano, es mano la otra pareja
+  const uno = (a, b) => { const v0 = (x, y) => x >= 40 - a ? 1 : y >= 40 - b ? 0 : 1 - M.idx.W[b + y][a + x], v1 = (x, y) => x >= 40 - b ? 1 : y >= 40 - a ? 0 : M.idx.W[b + x][a + y]; return .25 * (v0(1, 0) - v0(0, 1) + v1(1, 0) - v1(0, 1)); };
+  M.tanto = (n, e) => Math.max(.003, (uno(n, e) + uno(e, n)) / 2);
 
-  const V = x => x / 32767.5 - .5; // 16 bits, de -0,5 a 1,5
-  // tabla interpolada para un marcador: [pos][mano] -> cortar, mus0, pm, v2
-  M.tabla = async function (pos, nos, ellos, corrido) {
-    await M.cargar(); const n = 330, t = { c: new Float32Array(n), m0: new Float32Array(n), pm: new Float32Array(n), v2: new Float32Array(n) };
-    const suma = (A, o, w) => { for (let h = 0; h < n; h++) { const k = o + h * 4; t.c[h] += w * V(A[k]); t.m0[h] += w * V(A[k + 1]); t.pm[h] += w * V(A[k + 2]); t.v2[h] += w * V(A[k + 3]); } };
-    if (corrido) { suma(await bin('corrido.bin'), pos * n * 4, 1); return t; }
-    const a = pos % 2 ? ellos : nos, b = pos % 2 ? nos : ellos, [i, i2, u] = tramo(a), [j, j2, v] = tramo(b), G = M.idx.G;
-    const A = await bin(nombre(G[i])), B = u > 0 ? await bin(nombre(G[i2])) : A; const o = k => (k * 4 + pos) * n * 4;
-    for (const [X, wx] of u > 0 ? [[A, 1 - u], [B, u]] : [[A, 1]]) for (const [k, wy] of v > 0 ? [[j, 1 - v], [j2, v]] : [[j, 1]]) suma(X, o(k), wx * wy);
+  // --- tablas por marcador: valor de cortar y de dar mus en cada ronda, valor de cada mano tras el descarte y cuánto corta la mesa
+  const cache = new Map(), dd = x => String(x).padStart(2, '0');
+  const bin = n => { if (!cache.has(n)) cache.set(n, fetch(base + n).then(r => falla(r).arrayBuffer()).then(b => ({ v: new Int16Array(b, 0, 8 * 4 * NH), c: new Uint8Array(b, 8 * 4 * NH * 2) })).catch(e => { cache.delete(n); throw e; })); return cache.get(n); };
+  function tramo(x) { const G = M.idx.G; let i = 0; while (i + 1 < G.length && G[i + 1] <= x) i++; const i2 = Math.min(i + 1, G.length - 1); return [i, i2, i2 > i ? (x - G[i]) / (G[i2] - G[i]) : 0]; }
+  // a: tantos de la pareja mano; b: los de la otra. Todo en probabilidad de ganar el juego, por posición y mano
+  M.tablas = async function (a, b, corrido) {
+    await M.cargar(); const G = M.idx.G, L = [];
+    if (corrido) L.push([bin('m-primera.bin'), 1, 'primera']);
+    else { const [i, i2, u] = tramo(a), [j, j2, v] = tramo(b); for (const [x, wx] of u > 0 ? [[i, 1 - u], [i2, u]] : [[i, 1]]) for (const [y, wy] of v > 0 ? [[j, 1 - v], [j2, v]] : [[j, 1]]) L.push([bin(`m-${dd(G[x])}-${dd(G[y])}.bin`), wx * wy, G[x] + '-' + G[y]]); }
+    const n = 8 * 4 * NH, s = new Float32Array(n), lo = new Float32Array(3 * 4 * NH), mazo = [0, 1, 2].map(() => new Array(8).fill(0));
+    for (const [p, w, k] of L) { const f = await p; for (let i = 0; i < n; i++) s[i] += w * f.v[i]; for (let i = 0; i < lo.length; i++) lo[i] += w * f.c[i]; M.idx.mazo[k].forEach((m, r) => m.forEach((x, q) => { mazo[r][q] += w * x; })); }
+    const W0 = corrido ? M.idx.Wp : M.W(a, b), esc = Math.min(TOPE, uno(a, b)), t = { a, b, corrido: !!corrido, esc, mazo, ec: [], em: [], v2: [null], mu: [] };
+    const saca = k => { const o = new Float32Array(4 * NH); for (let p = 0; p < 4; p++) for (let h = 0; h < NH; h++) o[p * NH + h] = Math.min(1, Math.max(0, (p % 2 ? 1 - W0 : W0) + s[k * 4 * NH + p * NH + h] / 400 * esc)); return o; };
+    for (let r = 0; r < 3; r++) { t.ec.push(saca(r)); t.em.push(saca(3 + r)); if (r) t.v2.push(saca(5 + r)); t.mu.push(Float32Array.from({ length: 4 * NH }, (_, i) => 1 / (1 + Math.exp(lo[r * 4 * NH + i] / 255 * 16 - 8)))); } // mu: prob. de dar mus
     return t;
   };
-  const media = (d, v2) => { let s = 0; for (const [k, p] of d) s += p * v2[k]; return s; };
-  // valoración completa de una mano; h en el orden en que se ven las cartas
-  M.valorar = function (t, h, nos, ellos) {
-    const k = id(h), ds = descartes(h).map(o => ({ mask: o.mask, n: o.n, guarda: o.guarda, clave: o.clave, rep: o.rep, ev: media(o.dist, t.v2) }));
-    const mejor = ds.reduce((a, b) => b.ev > a.ev + 1e-9 ? b : a), cortar = t.c[k], mus = t.m0[k] + t.pm[k] * mejor.ev, tanto = M.tanto(nos, ellos);
-    return { k, cortar, mus, dif: cortar - mus, tantos: (cortar - mus) / tanto, tanto, pm: t.pm[k], ds, mejor };
+  const ro = r => Math.min(r, 2);
+  function media(d, v2, o, f) { let s = 0, z = 0; for (const [k, w, sale] of d) { let y = w; for (const r of sale) y *= f[r]; z += y; s += y * v2[o + k]; } return s / z; }
+  // lo que vale cada descarte en la ronda r, desde la posición p
+  M.descartar = function (t, r, p, h) {
+    const f = t.mazo[ro(r)].map((x, k) => x / CNT[k]), v2 = t.v2[ro(r + 1)], ds = descartes(h).map(o => ({ mask: o.mask, n: o.n, guarda: o.guarda, clave: o.clave, rep: o.rep, ev: media(o.dist, v2, p * NH, f), cos: costumbreTirar(o.guarda, h) }));
+    const uni = ds.filter(d => !d.rep), mejor = uni.reduce((a, b) => b.ev > a.ev + 1e-9 ? b : a); let z = 0; for (const d of uni) z += d.w = d.cos * Math.exp((d.ev - mejor.ev) / (.18 * t.esc)); for (const d of uni) d.w /= z; // w: con qué frecuencia lo hace la mesa
+    return { ds, uni, mejor };
   };
-  // margen de cortar frente a dar mus, en tantos, para las 330 manos
-  M.margenes = function (t, nos, ellos) { const u = M.tanto(nos, ellos); return MANOS.map((h, k) => { let x = 0; for (const o of descartes(h)) if (!o.rep) x = Math.max(x, media(o.dist, t.v2)); return (t.c[k] - t.m0[k] - t.pm[k] * x) / u; }); };
+  // valoración completa: cortar o dar mus, y qué tirar. h en el orden en que se ven las cartas
+  M.valorar = function (t, r, p, h, nos, ellos) {
+    const k = id(h), o = p * NH + k, d = M.descartar(t, r, p, h), cortar = t.ec[ro(r)][o], mus = t.em[ro(r)][o], tanto = M.tanto(nos, ellos);
+    return Object.assign(d, { k, cortar, mus, dif: cortar - mus, tantos: (cortar - mus) / tanto, tanto, corta: 1 - t.mu[ro(r)][o] });
+  };
+  // para las 330 manos: ventaja de cortar, en tantos, y cuánto corta la mesa
+  M.margenes = (t, r, p, nos, ellos) => { const u = M.tanto(nos, ellos); return MANOS.map((_, k) => (t.ec[ro(r)][p * NH + k] - t.em[ro(r)][p * NH + k]) / u); };
+  M.corta = (t, r, p) => MANOS.map((_, k) => 1 - t.mu[ro(r)][p * NH + k]);
 
-  // --- envites. En cada lance las manos se agrupan en filas por fuerza (0 es la mejor); en pares y juego importa además quién más lleva
-  const FIL = [43, 43, 52, 8, 27], SIT = [1, 1, 4, 4, 1], OFF = [0, 43, 86, 294, 326], NF = 353, ORDEN = [31, 32, 40, 37, 36, 35, 34, 33], AMT = [2, 5, 10];
-  // decisiones: 0 abrir | 1-3 te envidan 2, 5 o 10 | 4 te echan un órdago | 5-7 envidaste y te suben cinco | 8-10 envidaste y te echan un órdago
-  const INI = [0, 4, 7, 10, 13, 14, 15, 16, 17, 18, 19], NOP = [5, 4, 4, 4, 2, 2, 2, 2, 2, 2, 2];
-  const clavePares = h => { const r = rasgos(h); return !r.pares ? 0 : r.pares === 'duples' ? 200 + r.de * 8 + r.de2 : r.pares === 'medias' ? 100 + r.de : 1 + r.de; };
-  const PARES = [...new Set(MANOS.map(clavePares))].filter(x => x).sort((a, b) => b - a);
-  const dos = (a, b) => { let n = 0; for (let x = 7; x > a; x--) n += x + 1; return n + a - b - 1; }; // orden de una pareja de cartas (a >= b), sin contar dos reyes
-  function filas(r) { // fila de una mano en grande, chica, pares, juego y punto; -1 si no lleva
-    const h = [...r].sort((x, y) => y - x), z = h.map(x => 7 - x).reverse(), f = rasgos(h), k = clavePares(h);
-    return [h[1] === 7 ? 7 - h[2] : 8 + dos(h[0], h[1]), z[1] === 7 ? 7 - z[2] : 8 + dos(z[0], z[1]), k ? PARES.indexOf(k) : -1, f.juego ? ORDEN.indexOf(f.pts) : -1, f.juego ? -1 : 30 - f.pts];
-  }
-  const FILAS = MANOS.map(filas), mitad = new Map();
-  const estado = n => { if (!mitad.has(n)) mitad.set(n, fetch(base + n).then(r => { if (!r.ok) throw new Error('No se han podido cargar los datos (' + r.status + ')'); return r.arrayBuffer(); }).then(b => ({ e: new Int8Array(b), f: new Uint8Array(b) })).catch(e => { mitad.delete(n); throw e; })); return mitad.get(n); };
-  const TANTOS = Float32Array.from({ length: 256 }, (_, i) => { const x = i > 127 ? i - 256 : i; return Math.sign(x) * (x / 127) ** 2 * 40; }), dd = x => String(x).padStart(2, '0');
-  // tabla de envites interpolada: ventaja en tantos y frecuencia de cada opción
-  M.envites = async function (pos, nos, ellos, corrido) {
-    await M.cargar(); const n = NF * 4 * 20, t = { ev: new Float32Array(n), fr: new Float32Array(n) };
-    const suma = (S, w) => { for (let k = 0, o = 0; k < n; k += 20, o += 40) for (let i = 0; i < 20; i++) { t.ev[k + i] += w * TANTOS[S.f[o + i]]; t.fr[k + i] += w * S.f[o + 20 + i] / 255; } };
-    if (corrido) { suma(await estado('env-corrido.bin'), 1); return t; }
-    const a = pos % 2 ? ellos : nos, b = pos % 2 ? nos : ellos, [i, i2, u] = tramo(a), [j, j2, v] = tramo(b), G = M.idx.G, L = [];
-    for (const [x, wx] of u > 0 ? [[i, 1 - u], [i2, u]] : [[i, 1]]) for (const [y, wy] of v > 0 ? [[j, 1 - v], [j2, v]] : [[j, 1]]) L.push([estado(`env-${dd(G[x])}-${dd(G[y])}.bin`), wx * wy]);
-    for (const [p, w] of L) suma(await p, w); return t;
+  // --- envites: los resuelve un obrero, para no parar la página
+  let ob = null, num = 0; const espera = new Map();
+  M.mesa = async function (op, x) {
+    await M.cargar(); if (!ob) { ob = new Worker(raiz + 'obrero.js?v=5'); const cae = m => { espera.forEach(e => e.no(new Error(m))); espera.clear(); ob = null; }; ob.onmessage = ({ data: d }) => { const e = espera.get(d.n); espera.delete(d.n); if (e) d.error ? e.no(new Error(d.error)) : e.si(d.r); }; ob.onerror = () => cae('No se ha podido cargar el motor de envites'); ob.postMessage({ n: 0, op: 'inicia', x: { W: M.idx.W.flat() } }); }
+    const n = ++num; return new Promise((si, no) => { espera.set(n, { si, no }); ob.postMessage({ n, op, x }); });
   };
-  // opciones de una decisión: frecuencia con que las usa el modelo y tantos que se pierden con cada una
-  M.opciones = function (t, L, fila, sit, pos, nodo) {
-    const o = ((OFF[L] + fila * SIT[L] + (SIT[L] > 1 ? sit : 0)) * 4 + pos) * 20 + INI[nodo], n = NOP[nodo], ev = [0], fr = [1];
-    for (let i = 0; i < n - 1; i++) { ev.push(t.ev[o + i]); fr.push(t.fr[o + i]); fr[0] -= t.fr[o + i]; } fr[0] = Math.max(0, fr[0]);
-    const m = Math.max(...ev), s = fr.reduce((x, y) => x + y, 0); return { ev, fr: fr.map(x => x / s), pierde: ev.map((x, i) => fr[i] / s >= .15 ? Math.min(.1, m - x) : m - x) }; // lo que el modelo hace a menudo se da por bueno
-  };
-  M.lances = { FIL, SIT, OFF, NF, FILAS, PARES, ORDEN, AMT, filas };
-  let pesos; M.pesos = () => pesos || (pesos = fetch(base + 'filas.bin').then(r => { if (!r.ok) throw new Error('No se han podido cargar los datos (' + r.status + ')'); return r.arrayBuffer(); }).then(b => Float32Array.from(new Uint16Array(b), x => x / 65535)).catch(e => { pesos = null; throw e; }));
 
-  // nota de 0 a 100 según los tantos que se dejan en la mesa
-  M.nota = L => Math.round(100 * Math.exp(-Math.max(0, L - .1) / 1.1));
-  M.juicio = L => L <= .1 ? 'optimo' : L <= .45 ? 'bien' : L <= 1.2 ? 'flojo' : 'error';
+  // nota de 0 a 100 según los tantos que se dejan en la mesa. Por debajo de medio tanto, es cuestión de estilo
+  M.POCO = .5; M.nota = L => Math.round(100 * Math.exp(-Math.max(0, L - .2) / 1.4));
+  M.nivel = n => n >= 97 ? 'optimo' : n >= 80 ? 'bien' : n >= 40 ? 'flojo' : 'error';
   g.Motor = M;
 })(typeof window !== 'undefined' ? window : globalThis);
