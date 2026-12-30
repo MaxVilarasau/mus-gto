@@ -54,7 +54,6 @@ Otros programas de la carpeta:
 - `mazo.cpp`: lo que vale cada descarte según las cartas que quedan, jugado con cartas de verdad.
 - `ases.cpp`: la pregunta de los ases, lance a lance.
 - `cert.cpp`: la solución que comprueba Lean.
-- `fuerza.cpp`: `assets/datos/fuerza.bin`.
 - `compila.sh`: genera `mus.wasm` con Zig (`pip install ziglang`).
 
 ## Créditos
