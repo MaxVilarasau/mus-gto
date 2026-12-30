@@ -8,9 +8,11 @@ El equilibrio de Nash aplicado al mus, a 40 tantos y con 8 reyes. Un proyecto de
 
 - `index.html`: qué es el proyecto y por qué en el mus no existe un GTO puro.
 - `recursos.html`, `reglas.html`, `gto.html`: las reglas de La Federación de Mus (reglamento, versión 7) y la teoría, con los rangos de las 330 manos, qué cartas guardar y cuánto envidar en cada lance.
-- `jugar.html`: el entrenador. Cuatro cartas, un sitio y un marcador; se juega la mano entera, con el envite que se quiera, y el modelo puntúa cada decisión.
+- `jugar.html`: el entrenador. La mesa vista desde arriba, con el mazo a la izquierda de la mano y las cartas que le quedan. Se juega la mano entera, con el envite que se quiera, y el modelo puntúa cada decisión.
+- `naipes.html`: la baraja de 1860, carta a carta, cómo se ha digitalizado y de dónde sale lo demás.
+- `frases.html`: las frases célebres del mus y lo que quieren decir.
 - `mas.html`: aviso, preguntas, contacto y créditos.
-- `assets/`: estilos, baraja en SVG (`naipes.js`), tablas del modelo (`datos/`), el motor que las lee (`motor.js`) y el que resuelve los envites en directo (`obrero.js` y `mus.wasm`).
+- `assets/`: estilos, la baraja (`naipes/`, `naipes.js`), tablas del modelo (`datos/`), el motor que las lee (`motor.js`) y el que resuelve los envites en directo (`obrero.js` y `mus.wasm`).
 - `solver/`: el programa en C++ que calcula las tablas. El mismo código, compilado, es `mus.wasm`.
 - `lean/`: las demostraciones, comprobadas con Lean. Tienen su propio [léeme](lean/README.md).
 
@@ -25,9 +27,10 @@ python3 -m http.server
 Un equilibrio que parte de la costumbre de la mesa. Cada jugador empieza haciendo lo habitual (cuándo se corta, qué se tira, con qué se envida) y se aparta según lo que gana: cada opción pesa `costumbre × exp(valor / λ)`, con λ de 0,4 tantos en los envites, 1 al cortar y 0,18 al descartar. La costumbre es un supuesto, y está entera en `solver/nucleo.hpp` y `solver/descartes.hpp`.
 
 - Los lances se resuelven con CFR sobre las 330 manos a la vez, sin muestreo (`nucleo.hpp`, `mesa.hpp`).
-- El corte y el descarte, por rondas, con lo que cada uno deduce de los demás (`modelo.hpp`, `descartes.hpp`).
+- El corte y el descarte, según los mus que van y las cartas que quedan en el mazo, con lo que cada uno deduce de los demás (`modelo.hpp`, `descartes.hpp`). Son siete estados: las primeras cartas; tras un mus, con muchas, normales o pocas cartas; tras dos, con pocas o casi ninguna, y con lo tirado vuelto a barajar.
+- Qué hay en el mazo en cada estado se cuenta repartiendo cartas de verdad (`cuentaMazo`).
 - Los números se ajustan jugando manos con cartas de verdad (`simula.hpp`, `corrige.hpp`).
-- Se resuelven 100 marcadores, de 39 a 39 hacia atrás, y el resto se interpola (`main.cpp`).
+- Se resuelven 100 tanteos, de 39 a 39 hacia atrás, y el resto se interpola (`main.cpp`).
 
 Los límites están contados en la página de GTO.
 
@@ -37,16 +40,17 @@ Los límites están contados en la página de GTO.
 cd solver
 g++ -O3 -march=native -ffast-math -std=c++20 main.cpp -o main
 mkdir -p ../raw && cp W0.txt ../raw/
-./main ../raw rejilla      # unos 80 minutos; se puede parar, reanudar y lanzar varias veces a la vez
+./main ../raw rejilla      # unas dos horas; se puede parar, reanudar y lanzar varias veces a la vez
 ./main ../raw primera      # la primera mano de la partida
 python3 empaquetar.py ../raw ../assets/datos
 ```
 
-Si se para a medias, hay que borrar los ficheros `.mio` de la carpeta antes de seguir. `W0.txt` es una primera estimación de lo que vale cada marcador.
+Si se para a medias, hay que borrar los ficheros `.mio` de la carpeta antes de seguir. `W0.txt` es una primera estimación de lo que vale cada tanteo.
 
 Otros programas de la carpeta:
 
 - `comprueba.cpp`: compara las tablas publicadas con manos nuevas.
+- `mazo.cpp`: lo que vale cada descarte según las cartas que quedan, jugado con cartas de verdad.
 - `ases.cpp`: la pregunta de los ases, lance a lance.
 - `cert.cpp`: la solución que comprueba Lean.
 - `fuerza.cpp`: `assets/datos/fuerza.bin`.
@@ -54,6 +58,6 @@ Otros programas de la carpeta:
 
 ## Créditos
 
-La baraja está redibujada a partir de los pliegos de Francisco de Cisneros (Sevilla y Toledo, siglos XVI y XVII, dominio público). Tipografías: Ibarra Real Nova y Archivo, con licencia SIL Open Font (ver `assets/fuentes`).
+La baraja es la que B. P. Grimaud imprimió en París hacia 1860 (dominio público), digitalizada a partir de los escaneos de la Biblioteca Nacional de Francia. Fuente: [gallica.bnf.fr / BnF](https://gallica.bnf.fr/ark:/12148/btv1b10513825g). La BnF permite el uso no comercial citando la fuente; para uno comercial pide una licencia. Tipografías: Ibarra Real Nova y Archivo, con licencia SIL Open Font (ver `assets/fuentes`).
 
 Proyecto independiente, sin relación con La Federación de Mus.
