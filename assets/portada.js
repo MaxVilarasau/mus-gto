@@ -9,7 +9,7 @@
     mano.innerHTML = sit.m.map(U.carta).join('');
     const t = sit.nos === sit.ellos ? `Vais a ${sit.nos} iguales.` : `Vais ${sit.nos} a ${sit.ellos}.`;
     preg.innerHTML = `<p>${t} ${DICHO[sit.pos]}<br><strong>¿Qué dices?</strong></p>`;
-    acc.innerHTML = '<button class="boton blanco dicho" data-v="mus">Mus</button><button class="boton blanco dicho" data-v="corto">Corto</button>';
+    acc.innerHTML = '<button class="boton az dicho" data-v="mus">Mus</button><button class="boton ro dicho" data-v="corto">Corto</button>';
   }
   async function responde(v) {
     acc.querySelectorAll('button').forEach(b => { b.disabled = true; });

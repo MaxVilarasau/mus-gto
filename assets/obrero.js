@@ -1,12 +1,13 @@
-/* Mus GTO. Resuelve los envites en directo: con lo que se sabe de cada uno (quién ha dado mus, quién ha cortado, cuántas cartas ha pedido
-   y qué ha envidado), calcula qué haría cada mano y lo que vale cada opción. Las cuentas las hace el mismo código C++ del modelo, en mus.wasm. */
+/* Mus GTO. Resuelve los envites en directo: con lo que se sabe de cada uno (quién ha dado mus, quién ha cortado, cuántas cartas ha pedido,
+   cuántas quedan en el mazo y qué ha envidado), calcula qué haría cada mano y lo que vale cada opción. Las cuentas las hace el mismo código C++ del modelo, en mus.wasm. */
 'use strict';
+importScripts('motor.js?v=6');
 const NH = 330, MC = 360, MK = 120, LAM = .4, TOPE = .03, ITER = [120, 120, 400, 1500, 500], ORD = 99; let e, V, S = null, listo;
-const mem = (T, k, n) => new T(e.memory.buffer, e.dir(k), n), ro = r => Math.min(r, 2);
+const mem = (T, k, n) => new T(e.memory.buffer, e.dir(k), n);
 async function inicia({ W }) {
-  const r = await fetch(new URL('mus.wasm?v=5', self.location.href)); if (!r.ok) throw new Error('No se ha podido cargar el motor de envites (' + r.status + ')');
+  const r = await fetch(new URL('mus.wasm?v=6', self.location.href)); if (!r.ok) throw new Error('No se ha podido cargar el motor de envites (' + r.status + ')');
   e = (await WebAssembly.instantiate(await r.arrayBuffer(), {})).instance.exports; e.inicia();
-  V = { W: mem(Float32Array, 0, 1600), b: mem(Float32Array, 1, 4 * NH), val: mem(Float32Array, 2, 4 * NH), sig: mem(Float32Array, 3, 700 * MC), ev: mem(Float32Array, 4, 700 * MC), zz: mem(Int16Array, 7, 8), ss: mem(Int16Array, 8, 8), ent: mem(Float32Array, 9, 4 * NH), vd: mem(Float32Array, 10, 16), mazo: mem(Float32Array, 11, 8), Pn: mem(Float32Array, 12, 4 * 5 * NH), mu: mem(Float32Array, 13, 4 * NH), prob: mem(Float32Array, 17, NH), rem: mem(Float32Array, 19, NH * NH), pz: mem(Uint8Array, 21, 8), ps: mem(Uint8Array, 22, 8), cl: mem(Int16Array, 5, 5 * NH), lp: mem(Float32Array, 23, 700 * MK) };
+  V = { W: mem(Float32Array, 0, 1600), b: mem(Float32Array, 1, 4 * NH), val: mem(Float32Array, 2, 4 * NH), sig: mem(Float32Array, 3, 700 * MC), ev: mem(Float32Array, 4, 700 * MC), zz: mem(Int16Array, 7, 8), ss: mem(Int16Array, 8, 8), ent: mem(Float32Array, 9, 100 * NH), toca: mem(Float32Array, 24, 100), sale: mem(Float32Array, 25, 100), monton: mem(Float32Array, 20, 32), vd: mem(Float32Array, 10, 16), mazo: mem(Float32Array, 11, 8), Pn: mem(Float32Array, 12, 4 * 5 * NH), mu: mem(Float32Array, 13, 4 * NH), prob: mem(Float32Array, 17, NH), rem: mem(Float32Array, 19, NH * NH), pz: mem(Uint8Array, 21, 8), ps: mem(Uint8Array, 22, 8), cl: mem(Int16Array, 5, 5 * NH), lp: mem(Float32Array, 23, 700 * MK) };
   V.W.set(W);
 }
 const norma = b => { for (let p = 0; p < 4; p++) { let t = 0; for (let h = 0; h < NH; h++) t += b[p * NH + h] += 1e-9 * V.prob[h]; for (let h = 0; h < NH; h++) b[p * NH + h] /= t; } };
@@ -16,25 +17,28 @@ const PARES = [], JUEGO = []; { const P = [1, 4, 5, 6, 7, 10, 10, 10]; for (let 
 const gira = (b, c) => { const o = new Float64Array(4 * NH); for (let p = 0; p < 4; p++) o.set(b.subarray(p * NH, (p + 1) * NH), (p - c + 4) % 4 * NH); return o; };
 const vueltas = () => 40 - Math.max(S.a, S.b_ ?? S.b0) > 15 ? 1 : 2;    // lejos del final los lances casi no dependen unos de otros
 const OP = {
-  // empieza una mano: marcador (pareja mano, otra pareja) y tablas del modelo
-  mesa({ a, b, t }) { S = { a, b0: b, t, r: 0, b: new Float64Array(4 * NH), hechos: [] }; for (let p = 0; p < 4; p++) S.b.set(V.prob, p * NH); e.marcador(a, b); },
-  da({ p }) { const m = S.t.mu[ro(S.r)]; for (let h = 0; h < NH; h++) S.b[p * NH + h] *= m[p * NH + h]; },
-  corta({ p }) { const m = S.t.mu[ro(S.r)]; for (let h = 0; h < NH; h++) S.b[p * NH + h] *= 1 - m[p * NH + h]; },
+  // empieza una mano: tanteo (pareja mano, otra pareja) y tablas del modelo
+  mesa({ a, b, t }) { S = { a, b0: b, t, s: Motor.sit(0), b: new Float64Array(4 * NH), hechos: [] }; for (let p = 0; p < 4; p++) S.b.set(V.prob, p * NH); e.marcador(a, b); },
+  da({ p }) { const m = Motor.en(S.t, S.s).mu; for (let h = 0; h < NH; h++) S.b[p * NH + h] *= m[p * NH + h]; },
+  corta({ p }) { const m = Motor.en(S.t, S.s).mu; for (let h = 0; h < NH; h++) S.b[p * NH + h] *= 1 - m[p * NH + h]; },
   // primera mano de la partida: pasa a ser mano quien ha cortado
   gira({ c }) { S.b = gira(S.b, c); S.t = Object.assign({}, S.t, { corrido: false }); },
-  // todos han dado mus y cada uno ha pedido n[p] cartas
+  // todos han dado mus y cada uno ha pedido n[p] cartas. Sin n, no se sabe cuántas
   descarta({ n }) {
-    pon(S.b); V.mu.fill(1); V.ent.set(S.t.v2[ro(S.r + 1)]); V.mazo.set(S.t.mazo[ro(S.r)]); e.reparte(.18 * S.t.esc);
-    const dice = []; for (let p = 0; p < 4; p++) { let t = 0; const o = (p * 5 + n[p]) * NH; if (!n[p]) for (let h = 0; h < NH; h++) for (let k = 1; k < 5; k++) V.Pn[o + h] += V.Pn[(p * 5 + k) * NH + h]; for (let h = 0; h < NH; h++) t += V.Pn[o + h]; const x = { juego: 0, pares: 0, una: 0 }; for (let h = 0; h < NH; h++) { const w = V.Pn[o + h] / t; // n = 0: no se sabe cuántas
+    prepara(n); e.reparte(.18 * S.t.esc);
+    const dice = []; for (let p = 0; p < 4; p++) { let t = 0; const o = (p * 5 + (n ? n[p] : 0)) * NH, x = { juego: 0, pares: 0, una: 0 }; if (!n) for (let k = 1; k < 5; k++) for (let h = 0; h < NH; h++) V.Pn[o + h] += V.Pn[o + k * NH + h]; for (let h = 0; h < NH; h++) t += V.Pn[o + h]; for (let h = 0; h < NH; h++) { const w = V.Pn[o + h] / t;
       S.b[p * NH + h] = w; if (PARES[h]) x.pares += w; if (JUEGO[h] >= 31) x.juego += w; if (JUEGO[h] === 31) x.una += w; } dice.push(x); }
-    S.r++; return dice;
+    S.s = n ? Motor.sigue(S.s, n[0] + n[1] + n[2] + n[3]) : Motor.sit(S.s.r + 1); return dice;
   },
-  // cortar o dar mus tras un descarte, con lo que ha pedido cada uno. p: quien decide; h: su mano
-  corte({ p, h }) {
-    const m = S.t.mu[ro(S.r)], base = S.b, V2 = S.t.v2[ro(S.r + 1)]; let ec = 0, em = 0, q = 1;
-    const pasa = c => { let u = 0, t = 0; for (let y = 0; y < NH; y++) { const w = base[c * NH + y] * V.rem[h * NH + y]; t += w; u += w * m[c * NH + y]; } return u / t; };
+  // cortar o dar mus tras un descarte, con lo que ha pedido cada uno. p: quien decide; h: su mano; tras: lo que vale su mejor descarte si todos dan mus
+  corte({ p, h, tras }) {
+    const x0 = Motor.en(S.t, S.s), m = x0.mu, base = S.b; let ec = 0, em = 0, q = 1;
+    const pasa = c => { let u = 0, t = 0; for (let y = 0; y < NH; y++) { const w = base[c * NH + y] * V.rem[h * NH + y]; t += w; u += w * m[c * NH + y]; } return Math.min(1, u / t * x0.junto); };
     for (let c = p; c < 4; c++) { const x = Float64Array.from(base); for (let j = p; j <= c; j++) for (let y = 0; y < NH; y++) x[j * NH + y] *= j < c ? m[j * NH + y] : 1 - m[j * NH + y]; const g = S.t.corrido ? c : 0; pon(g ? gira(x, g) : x); e.cree(-1); e.resuelve(10, 1, vueltas()); const v = V.val[(p - g + 4) % 4 * NH + h]; if (c === p) ec = v; else { const s = pasa(c); em += q * (1 - s) * v; q *= s; } }
-    V.ent.set(V2); V.mazo.set(S.t.mazo[ro(S.r)]); const n = e.descarte(p, h); em += q * Math.max(...V.vd.subarray(0, n)); return { cortar: ec, mus: em, pm: q };
+    em += q * tras; if (x0.dif) ec += x0.dif[p * NH + h]; // dif: lo que se separa esta cuenta de lo que sale jugando manos enteras
+    // fijo: manos en las que todo depende de cuánto se crean los demás el corte. Ahí el cálculo en directo se va a un extremo o a otro y vale más la ventaja de la tabla
+    const k = x0.fijo ? x0.fijo[p * NH + h] : 0; if (k > 0) { const v = (ec + em) / 2, d = ((1 - k) * (ec - em) + k * (x0.ec[p * NH + h] - x0.em[p * NH + h])) / 2; ec = v + d; em = v - d; }
+    return { cortar: Math.min(1, Math.max(0, ec)), mus: em, pm: q };
   },
   // empiezan los envites: se resuelven los cinco lances con lo que se cree de cada uno
   envites() { S.hechos = []; pon(S.b); e.cree(-1); e.resuelve(30, 1, vueltas()); },
@@ -44,15 +48,15 @@ const OP = {
   abre({ l, on, jug, z, s, pz = [], ps = [], manos, lj = .1 }) { cantidades(z, s, pz, ps); const n = e.abre(l, on, z.length, s.length, 1, jug, ITER[l], lj); return arbol(l, n, manos, jug); },
   // «q» ha subido y contesta la otra pareja, primero «pri». camino: lo jugado hasta aquí en el árbol de antes
   sube({ l, on, q, pri, no, si, jug, s, ps = [], manos, camino, lj = .1 }) { anda(l, camino); pon(S.b); e.cree(l); cantidades([], s, [], ps); const n = e.contesta(l, on, q, pri, no, si, si === ORD ? 0 : s.length, si === ORD ? 0 : 1, jug, ITER[l], lj); return arbol(l, n, manos, jug); },
-  // acaba un lance. tipo: 0 se enseña con «st», 1 negado a favor de «lado», 2 sin envite. a, b: marcador con las negadas ya apuntadas
+  // acaba un lance. tipo: 0 se enseña con «st», 1 negado a favor de «lado», 2 sin envite. a, b: tanteo con las negadas ya apuntadas
   acaba({ l, on, tipo, lado = 0, st = 0, camino = [], a, b }) {
     if (camino.length) anda(l, camino); S.a = a; S.b_ = b; if (tipo < 2) S.hechos.push([l, on, tipo, lado, st]); if (a >= 40 || b >= 40) return; e.marcador(a, b); pon(S.b); e.cree(-1); const sig = l >= 3 ? 4 : l + 1; if (l > 2) return; if (40 - Math.max(a, b) <= 15) e.resto(sig, 20); // cerca del final, lo que ya ha pasado cambia lo que queda
     if (tipo === 2) e.sinenvite(l); for (const h of S.hechos) e.fija(...h);
   },
   // para la página de teoría: un sitio de un lance, con las 330 manos. pasos: qué se ha hecho antes en el árbol, por cantidades
   estudio({ a, b, t, corta, ronda, l, on, z, s, pasos, jug }) {
-    OP.mesa({ a, b, t }); const m = t.mu; if (ronda) { for (let p = 0; p < 4; p++) OP.da({ p }); pon(S.b); V.mu.fill(1); V.ent.set(t.v2[1]); V.mazo.set(t.mazo[0]); e.reparte(.18 * t.esc); S.r = 1; for (let p = 0; p < 4; p++) { let k = 0; for (let h = 0; h < NH; h++) { let x = 0; for (let n = 1; n < 5; n++) x += V.Pn[(p * 5 + n) * NH + h]; S.b[p * NH + h] = x; k += x; } for (let h = 0; h < NH; h++) S.b[p * NH + h] /= k; } }
-    const mu = m[ro(S.r)], ini = S.b.slice(), f = [0, 1, 2, 3].map(p => { let x = 0; for (let h = 0; h < NH; h++) x += ini[p * NH + h] * mu[p * NH + h]; return x; }), x = new Float64Array(4 * NH); let q = 1, tot = 0;
+    OP.mesa({ a, b, t }); if (ronda) { for (let p = 0; p < 4; p++) OP.da({ p }); prepara(null); e.reparte(.18 * t.esc); S.s = Motor.sit(1); for (let p = 0; p < 4; p++) { let k = 0; for (let h = 0; h < NH; h++) { let x = 0; for (let n = 1; n < 5; n++) x += V.Pn[(p * 5 + n) * NH + h]; S.b[p * NH + h] = x; k += x; } for (let h = 0; h < NH; h++) S.b[p * NH + h] /= k; } }
+    const mu = Motor.en(t, S.s).mu, ini = S.b.slice(), f = [0, 1, 2, 3].map(p => { let x = 0; for (let h = 0; h < NH; h++) x += ini[p * NH + h] * mu[p * NH + h]; return x; }), x = new Float64Array(4 * NH); let q = 1, tot = 0;
     for (let c = 0; c < 4; c++) { const w = corta < 0 ? q * (1 - f[c]) : +(c === corta); q *= f[c]; tot += w; if (!w) continue; for (let p = 0; p < 4; p++) { const k = p < c ? 1 / f[p] : p === c ? 1 / (1 - f[p]) : 1; for (let h = 0; h < NH; h++) x[p * NH + h] += w * ini[p * NH + h] * k * (p < c ? mu[p * NH + h] : p === c ? 1 - mu[p * NH + h] : 1); } }
     S.b = x; pon(x); e.cree(-1); e.resuelve(30, 1, vueltas()); const tiene = [0, 1, 2, 3].map(p => !!(on >> p & 1)); if (l === 2 || l === 3) OP.anuncia({ l, tiene }); if (l === 4) OP.anuncia({ l: 3, tiene: [false, false, false, false] });
     cantidades(z, s, [], []); e.abre(l, on, z.length, s.length, 1, jug, ITER[l], .1); let k = 0; for (const c of pasos) k = hijo(k, c);
@@ -60,6 +64,11 @@ const OP = {
     const peso = Float32Array.from(V.b.subarray(p * NH, (p + 1) * NH)); let y = 0; for (const c of pasos) { if (e.nodo(y, 0, 0) === p) { const r = e.nodo(y, 3, 0) + indice(y, c); for (let h = 0; h < NH; h++) { const g = e.clase(l, h); if (g >= 0) peso[h] *= V.sig[r * MC + g]; } } y = hijo(y, c); } return { p, cant: ca, fr, ev, peso };
   },
 };
+// deja puesto en el motor lo que hay en el mazo, lo tirado y lo que vale cada mano tras el descarte. n: lo que ha pedido cada uno, o nada si no se sabe
+function prepara(n) {
+  const s = S.s, x = Motor.en(S.t, s); pon(S.b); V.mu.fill(1); V.mazo.set(x.mazo); x.monton.forEach((m, p) => V.monton.set(m, p * 8)); V.toca.fill(0); V.sale.fill(0); let antes = 0;
+  for (let p = 0; p < 4; p++) { const R = Motor.tras(S.t, s, p); for (let k = 1; k < 5; k++) R[k].forEach((r, d) => { if (!r) return; const i = (p * 5 + k) * 5 + d; V.toca[i] = r.q; V.ent.set(r.u, i * NH); if (!n) V.sale[i] = r.q; }); if (n) { V.sale[(p * 5 + n[p]) * 5 + Math.min(n[p], Math.max(0, s.n - antes))] = 1; antes += n[p]; } }
+}
 function cantidades(z, s, pz, ps) { V.zz.set(z); V.ss.set(s); V.pz.fill(0); V.ps.fill(0); V.pz.set(pz); V.ps.set(ps); }
 const indice = (x, c) => { for (let i = 0; i < e.nodo(x, 1, 0); i++) if (e.nodo(x, 4, i) === c) return i; throw new Error('Jugada desconocida'); }, hijo = (x, c) => e.nodo(x, 5, indice(x, c));
 // lo que ha hecho cada uno en el lance cambia lo que se cree de él. camino: [nodo, opción]

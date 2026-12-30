@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)], L = Motor.LETRA, NOM = ['Mano', 'Segundo', 'Tercero', 'Postre'], POCO = Motor.POCO;
-  const E = { pos: 0, nos: 0, ellos: 0, corrido: false, r: 0, vista: 'ventaja' }; let sel = Motor.id([7, 7, 4, 3]), fijo = false, tab = null, mar = null, fre = null, turno = 0;
+  const E = { pos: 0, nos: 0, ellos: 0, corrido: false, van: 0, quedan: 13, vista: 'ventaja' }, sit = () => ({ r: E.van, n: E.van ? E.quedan : 24, nueva: false }), LIM = [[24, 24, 24], [8, 20, 13], [0, 16, 4]]; let sel = Motor.id([7, 7, 4, 3]), fijo = false, tab = null, mar = null, fre = null, turno = 0;
 
   // --- escalera: filas = las dos cartas mayores, columnas = las dos menores
   const filas = [], cols = []; for (let b = 7; b >= 0; b--) for (let a = 7; a >= b; a--) filas.push([a, b]); for (let c = 0; c < 8; c++) for (let d = 0; d <= c; d++) cols.push([c, d]);
@@ -18,35 +18,35 @@
 
   async function calcula() {
     const yo = ++turno, somos = E.pos % 2 === 0; let t; try { t = await Motor.tablas(somos ? E.nos : E.ellos, somos ? E.ellos : E.nos, E.corrido); } catch (e) { $('#resumen').textContent = e.message + '. Recarga la página para intentarlo otra vez.'; return; } if (yo !== turno) return; tab = t;
-    mar = Motor.margenes(tab, E.r, E.pos, E.nos, E.ellos); fre = Motor.corta(tab, E.r, E.pos); const v = E.vista === 'mesa' ? fre : mar; $$('#escalera [data-k]').forEach(r => r.setAttribute('fill', tono(v[+r.dataset.k])));
+    mar = Motor.margenes(tab, sit(), E.pos, E.nos, E.ellos); fre = Motor.corta(tab, sit(), E.pos); const v = E.vista === 'mesa' ? fre : mar; $$('#escalera [data-k]').forEach(r => r.setAttribute('fill', tono(v[+r.dataset.k])));
     let f = 0, d = 0, z = 0; const c = TIPOS.map(() => [0, 0, 0]); mar.forEach((m, k) => { const p = Motor.PROB[k]; if (m > POCO) f += p; else if (m < -POCO) d += p; z += p * fre[k]; const y = c[TIPO[k]]; y[0] += p; y[1] += p * fre[k]; y[2] += p * m; });
     const g = E.corrido ? null : Motor.gana(E.nos, E.ellos, somos), u = Motor.tanto(E.nos, E.ellos), quien = E.corrido ? `a quien habla el ${E.pos + 1}.º` : E.pos ? `al ${NOM[E.pos].toLowerCase()}` : 'a la mano';
-    $('#resumen').innerHTML = `${E.corrido ? 'En la primera mano de la partida' : E.nos === E.ellos ? `A ${E.nos} iguales` : `Con ${E.nos} a ${E.ellos}`}${E.r ? ' y tras un descarte' : ''}, ${quien} le conviene cortar con el <b>${U.pct(f, 0)}</b> de las manos${E.r ? ' al azar' : ''} y dar mus con el <b>${U.pct(d, 0)}</b>. En el resto hay menos de medio tanto de diferencia y manda el estilo. ${E.r ? '' : `En una mesa normal corta el ${U.pct(z, 0)} de las veces. `}${g === null ? '' : `Antes de ver las cartas ganáis el juego el ${U.pct(g)} de las veces, y un tanto vale ${U.n1(u * 100)} puntos de probabilidad.`}`;
+    $('#resumen').innerHTML = `${E.corrido ? 'En la primera mano de la partida' : E.nos === E.ellos ? `A ${E.nos} iguales` : `Con ${E.nos} a ${E.ellos}`}${E.van ? `, con ${E.van === 1 ? 'un mus' : 'dos mus'} y ${E.quedan} ${E.quedan === 1 ? 'carta' : 'cartas'} en el mazo` : ''}, ${quien} le conviene cortar con el <b>${U.pct(f, 0)}</b> de las manos${E.van ? ' al azar' : ''} y dar mus con el <b>${U.pct(d, 0)}</b>. En el resto hay menos de medio tanto de diferencia y manda el estilo. ${E.van ? '' : `En una mesa normal corta el ${U.pct(z, 0)} de las veces. `}${g === null ? '' : `Antes de ver las cartas ganáis el juego el ${U.pct(g)} de las veces. Un tanto más os daría ${U.n1(u * 100)} juegos más de cada cien.`}`;
     $('#tipos').innerHTML = `<div class="barra tipo cab"><span></span><span>Cuánto se corta en la mesa</span><span></span><span>Ventaja de cortar</span></div>` + TIPOS.map((t, i) => `<div class="barra tipo"><span>${t[0]}</span><i style="--w:${(100 * c[i][1] / c[i][0]).toFixed(1)}%"></i><span>${U.pct(c[i][1] / c[i][0], 0)}</span><span>${signo(c[i][2] / c[i][0])}</span></div>`).join('');
     $('#l-izq').textContent = E.vista === 'mesa' ? 'Se da mus casi siempre' : 'Dar mus gana más de 2 tantos'; $('#l-cen').textContent = E.vista === 'mesa' ? 'Unas veces sí y otras no' : 'Menos de medio tanto'; $('#l-der').textContent = E.vista === 'mesa' ? 'Se corta casi siempre' : 'Cortar gana más de 2 tantos'; detalle(sel);
   }
   function detalle(k) {
     sel = k; const h = Motor.MANOS[k], r = document.querySelector(`#escalera [data-k="${k}"]`), f = $('#escalera .foco'); f.setAttribute('x', +r.getAttribute('x') - 2); f.setAttribute('y', +r.getAttribute('y') - 2);
-    if (!tab) return; const v = Motor.valorar(tab, E.r, E.pos, h, E.nos, E.ellos), N = [1, 4, 5, 6, 7, 10, 11, 12], P = ['o', 'c', 'e', 'b'], u = {}, m = v.tantos;
+    if (!tab) return; const v = Motor.valorar(tab, sit(), E.pos, h, E.nos, E.ellos), N = [1, 4, 5, 6, 7, 10, 11, 12], P = ['o', 'c', 'e', 'b'], u = {}, m = v.tantos;
     const cs = h.map((x, i) => { u[x] = (u[x] || 0) + 1; const pal = P[(u[x] - 1 + i) % 4]; return Naipes.carta(N[x], pal); }).join('');
     const d = Math.abs(m) <= .1 ? 'Da igual cortar que dar mus' : Math.abs(m) <= POCO ? `Como prefieras: ${m > 0 ? 'cortar' : 'dar mus'} gana ${U.tantos(m)}` : `Mejor ${m > 0 ? 'cortar' : 'dar mus'}, por ${U.tantos(m)}`, usual = v.uni.reduce((a, b) => b.w > a.w ? b : a), pierde = (v.mejor.ev - usual.ev) / v.tanto, que = o => o.guarda.length ? 'guardar ' + U.nombra(o.guarda) : 'tirar las cuatro';
     $('#detalle').innerHTML = `<div class="mini4">${cs}</div><p class="veredicto">${d}</p><dl><dt class="voz">«Corto»</dt><dd>${U.pct(v.cortar)}</dd><dt class="voz">«Mus»</dt><dd>${U.pct(v.mus)}</dd></dl><p>En una mesa normal se corta el ${U.pct(v.corta, 0)} de las veces.</p><p>Si hay descarte, lo mejor es ${que(v.mejor)}.${usual !== v.mejor && pierde > .1 ? ` Lo habitual, ${que(usual)}, cuesta ${U.tantos(pierde)}.` : ''}</p>`;
   }
   function mando() {
     $$('[data-pos]').forEach(b => { b.setAttribute('aria-pressed', +b.dataset.pos === E.pos); b.textContent = E.corrido ? (+b.dataset.pos + 1) + '.º' : NOM[+b.dataset.pos]; }); $$('[data-vista]').forEach(b => b.setAttribute('aria-pressed', b.dataset.vista === E.vista));
-    $('#nos').value = E.nos; $('#ellos').value = E.ellos; $('#nos').disabled = $('#ellos').disabled = E.corrido; $('#primera').checked = E.corrido; $('#ronda').checked = !!E.r;
+    $('#nos').value = E.nos; $('#ellos').value = E.ellos; $('#nos').disabled = $('#ellos').disabled = E.corrido; $('#primera').checked = E.corrido; $('#ronda').value = E.van; $('#quedan-l').hidden = !E.van; const [a, b] = LIM[E.van], x = $('#quedan'); x.min = a; x.max = b; x.value = E.quedan;
   }
   escalera(); mando();
   document.addEventListener('click', e => { const b = e.target.closest('[data-pos]'), v = e.target.closest('[data-vista]'); if (b) E.pos = +b.dataset.pos; else if (v) E.vista = v.dataset.vista; else return; mando(); calcula(); });
   for (const k of ['nos', 'ellos']) $('#' + k).addEventListener('input', e => { const v = parseInt(e.target.value, 10); if (v >= 0 && v <= 39) { E[k] = v; calcula(); } });
   for (const k of ['nos', 'ellos']) $('#' + k).addEventListener('blur', mando);
-  $('#primera').addEventListener('change', e => { E.corrido = e.target.checked; if (E.corrido) E.nos = E.ellos = 0; mando(); calcula(); }); $('#ronda').addEventListener('change', e => { E.r = +e.target.checked; mando(); calcula(); });
+  $('#primera').addEventListener('change', e => { E.corrido = e.target.checked; if (E.corrido) E.nos = E.ellos = 0; mando(); calcula(); }); $('#ronda').addEventListener('change', e => { E.van = +e.target.value; E.quedan = LIM[E.van][2]; mando(); calcula(); }); $('#quedan').addEventListener('input', e => { const v = parseInt(e.target.value, 10), [a, b] = LIM[E.van]; if (v >= a && v <= b) { E.quedan = v; calcula(); } }); $('#quedan').addEventListener('blur', mando);
   const esc = $('#escalera');
   esc.addEventListener('pointerover', e => { const k = e.target.dataset && e.target.dataset.k; if (k !== undefined && !fijo && e.pointerType === 'mouse') detalle(+k); });
   esc.addEventListener('click', e => { const k = e.target.dataset && e.target.dataset.k; if (k === undefined) { fijo = false; return; } fijo = !(fijo && +k === sel); detalle(+k); });
   $('#busca').addEventListener('input', e => { const M = { '1': 0, '2': 0, A: 0, '4': 1, '5': 2, '6': 3, '7': 4, S: 5, C: 6, R: 7, '3': 7 }, r = [...e.target.value.toUpperCase()].filter(c => c in M).map(c => M[c]); if (r.length === 4) { fijo = true; detalle(Motor.id(r)); } });
 
-  // --- quién acaba cortando, con el marcador empatado
+  // --- quién acaba cortando, con el tanteo empatado
   const TINTA = ['#86abd9', '#4c80c2', '#1e59a6', '#0c2f5f', '#d9d8d0'], QUIEN = ['Corta la mano', 'Corta el segundo', 'Corta el tercero', 'Corta el postre', 'Hay mus'];
   function apila() {
     const G = Motor.idx.G, F = G.map(g => { const m = Motor.idx.mesa[g + '-' + g]; return [m[1], m[2], m[3], m[4], m[0]]; });

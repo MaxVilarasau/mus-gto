@@ -1,7 +1,6 @@
 /* Mus GTO. Utilidades comunes a todas las páginas */
 (function (g) {
   'use strict';
-  Naipes.defs();
   const PALO = { oros: 'o', copas: 'c', espadas: 'e', bastos: 'b' };
   document.querySelectorAll('[data-icono]').forEach(e => e.insertAdjacentHTML('afterbegin', Naipes.palo(PALO[e.dataset.icono])));
   document.querySelectorAll('[data-cartas]').forEach(e => { e.innerHTML = e.dataset.cartas.split(' ').map(c => c === 'x' ? Naipes.dorso() : Naipes.carta(parseInt(c, 10), c.slice(-1))).join(''); });
@@ -22,7 +21,7 @@
     },
     // diferencia en tantos, en palabras; a partir de 5 ya no aporta nada afinar
     tantos(x) { x = Math.abs(x); const t = n1.format(x); return x > 5 ? 'más de 5 tantos' : t === '1,0' ? 'un tanto' : t + ' tantos'; },
-    menos: x => x > 5 ? '−5 o más' : '−' + n1.format(x) + (n1.format(x) === '1,0' ? ' tanto' : ' tantos'),
+    menos: x => x > 5 ? '−5 o más' : '−' + n1.format(x) + ' tantos',
     azar: n => Math.floor(Math.random() * n),
     baraja() { const b = []; for (const p of 'oceb') for (const n of [1, 2, 3, 4, 5, 6, 7, 10, 11, 12]) b.push({ n, p }); return b; },
     reparte() { const b = U.baraja(), m = []; for (let i = 0; i < 4; i++) m.push(b.splice(U.azar(b.length), 1)[0]); return U.ordena(m); },
@@ -42,6 +41,7 @@
     guarda(o, media) { try { localStorage.setItem(o, JSON.stringify(media)); } catch (e) { /* sin almacenamiento, no pasa nada */ } },
     lee(o) { try { return JSON.parse(localStorage.getItem(o)); } catch (e) { return null; } },
   };
+  document.querySelectorAll('[data-piedras]').forEach(e => { e.innerHTML = U.piedras(+e.dataset.piedras); });
   for (const e of ['wheel', 'touchstart', 'keydown', 'pointerdown']) addEventListener(e, () => { U.tocado = true; }, { once: true, passive: true });
   g.U = U;
 })(window);
