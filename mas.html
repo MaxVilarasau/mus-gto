@@ -11,7 +11,7 @@
 <meta property="og:title" content="Más: aviso, preguntas y contacto | Mus GTO"><meta property="og:description" content="Aviso legal, preguntas frecuentes, contacto, privacidad y créditos de Mus GTO."><meta property="og:url" content="https://maxvilarasau.github.io/mus-gto/mas.html"><meta property="og:image" content="https://maxvilarasau.github.io/mus-gto/assets/og.png"><meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="assets/icono.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="assets/icono-180.png">
 <link rel="preload" href="assets/fuentes/ibarra.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="assets/estilo.css">
+<link rel="stylesheet" href="assets/estilo.css?v=5">
 </head>
 <body data-palo="bastos">
 <header class="cabecera"><a class="marca" href="index.html">Mus GTO</a><nav class="nav" aria-label="Secciones"><a href="index.html" data-icono="oros">Acerca de</a><a href="recursos.html" data-icono="copas">Recursos</a><a href="jugar.html" data-icono="espadas">Jugar</a><a href="mas.html" data-icono="bastos" aria-current="page">Más</a></nav></header>
@@ -24,13 +24,14 @@
 <article class="pliego lectura" id="preguntas"><h2>Preguntas frecuentes</h2><div class="faq">
 <details><summary>¿Qué significa GTO?</summary><div><p>Son las siglas en inglés de «óptimo según la teoría de juegos». En el póker se usa para la forma de jugar que no se puede explotar, es decir, un equilibrio de Nash. Está explicado en <a href="gto.html#nash">la página de GTO</a>.</p></div></details>
 <details><summary>¿Con esto voy a ganar siempre?</summary><div><p>No. En una mano suelta mandan las cartas, y además el mus de verdad tiene señas, caras y compañeros. Lo que da el modelo es una referencia para saber qué decisiones cuestan tantos a la larga.</p></div></details>
-<details><summary>¿Por qué el modelo corta tanto?</summary><div><p>Porque para que haya mus tienen que quererlo los cuatro, y lo que le viene bien a una pareja le viene mal a la otra. Si tus contrarios quieren mus, sus cartas son flojas, y eso es una buena razón para cortar. Hay más en <a href="gto.html#rangos">la posición</a>.</p></div></details>
-<details><summary>Soy mano y me dice que da casi igual. ¿Es un fallo?</summary><div><p>No. Detrás de ti hablan otros tres, y lo normal es que alguno corte. Así que dar mus casi nunca significa cambiar de cartas, y las dos opciones acaban pareciéndose. Las decisiones que más cuestan son las del tercero y el postre.</p></div></details>
-<details><summary>¿Qué mide la nota?</summary><div><p>Los tantos que pierdes de media frente a la mejor decisión del modelo. Si pierdes menos de una décima de tanto tienes un 100. Con medio tanto baja a 70 más o menos; con un tanto entero, a 44. No influye lo que entre después ni quién gane la mano. Si haces algo que el modelo también hace a menudo, tienes un 100 aunque no sea lo más frecuente.</p></div></details>
-<details><summary>¿Por qué solo se puede envidar 2, 5, 10 u órdago?</summary><div><p>Porque cada cantidad nueva multiplica lo que hay que calcular. Con esos cuatro tamaños se cubre lo que se usa en la mesa: tantear, apretar, apretar mucho y jugárselo todo. Un envite de 3 se parece al de 2 y uno de 7, al de 5 o al de 10.</p></div></details>
+<details><summary>¿De dónde sale la costumbre de la mesa?</summary><div><p>De los manuales y de cómo se suele jugar. No hay estadísticas públicas de partidas de mus, así que es un supuesto, y está entero en <a href="gto.html#costumbre">la página de GTO</a>. Si tienes datos de partidas reales, escribe: es lo que más mejoraría el modelo.</p></div></details>
+<details><summary>¿No era «jugador de chica, perdedor de mus»?</summary><div><p>Casi siempre. El modelo tira los ases sueltos en todos los sitios, y la mano tira también la pareja. La excepción es sobre todo el postre. Como pierde todos los empates, el juego le vale menos que a los demás, y dos ases le dan pares seguros y casi siempre la chica. Está explicado, con sus números, en <a href="gto.html#ases">los ases</a>.</p></div></details>
+<details><summary>Soy mano y me dice que da casi igual. ¿Es un fallo?</summary><div><p>No. Detrás de ti hablan otros tres, y lo normal es que alguno corte. Así que dar mus muchas veces no significa cambiar de cartas, y las dos opciones acaban pareciéndose. Por eso mismo la mano es quien mejor puede hacer un <a href="gto.html#negro">mus negro</a>. La decisión que más cuesta es la del postre.</p></div></details>
+<details><summary>¿Qué mide la nota?</summary><div><p>Los tantos que pierdes de media frente a la mejor decisión del modelo. Si pierdes menos de dos décimas de tanto tienes un 100. Con medio tanto baja a 81; con un tanto entero, a 56, y con dos, a 28. Hasta medio tanto es cuestión de estilo. No influye lo que entre después ni quién gane la mano.</p></div></details>
+<details><summary>¿Puedo envidar lo que quiera?</summary><div><p>Sí, como en la mesa. Pon la cantidad y el modelo calcula en ese momento qué harían los demás con ella. Cuando envidan los rivales usan 2, 5 o 10, y el órdago solo si a alguna pareja le quedan 15 tantos o menos.</p></div></details>
 <details><summary>¿Sirve para otras variantes?</summary><div><p>No. Con cuatro reyes, a 30 tantos o con la treinta y una real cambian las cuentas. Aquí se sigue el reglamento de La Federación de Mus: 8 reyes, 8 ases, 40 tantos y sin jugada real.</p></div></details>
 <details><summary>¿Y las señas?</summary><div><p>El modelo supone que no las hay. Con señas, cada pareja sabría algo de las cartas del compañero y los rangos se moverían. Es la primera limitación que convendría quitar.</p></div></details>
-<details><summary>¿Puedo ver el código?</summary><div><p>Sí. El programa que calcula las tablas y la web entera están en <a href="https://github.com/MaxVilarasau/mus-gto">GitHub</a>.</p></div></details>
+<details><summary>¿Puedo ver el código?</summary><div><p>Sí. El programa que calcula las tablas, las demostraciones en Lean y la web entera están en <a href="https://github.com/MaxVilarasau/mus-gto">GitHub</a>.</p></div></details>
 </div></article>
 <article class="pliego lectura" id="contacto"><h2>Contacto</h2>
 <p>Para avisar de un error, proponer una mejora o discutir una mano, abre un tema en el repositorio. Si es sobre una mano concreta, pon las cartas, el sitio y el marcador.</p>
@@ -42,6 +43,6 @@
 </div>
 </main>
 <footer class="pie"><span>Mus GTO, un proyecto de Max Vilarasau Serra</span><nav aria-label="Pie"><a href="reglas.html">Reglas</a><a href="gto.html">GTO</a><a href="mas.html#aviso">Aviso</a><a href="mas.html#contacto">Contacto</a></nav></footer>
-<script src="assets/naipes.js"></script><script src="assets/motor.js"></script><script src="assets/comun.js"></script>
+<script src="assets/naipes.js?v=5"></script><script src="assets/motor.js?v=5"></script><script src="assets/comun.js?v=5"></script>
 </body>
 </html>
