@@ -9,23 +9,22 @@
 <meta name="theme-color" content="#475d49">
 <meta property="og:type" content="website"><meta property="og:locale" content="es_ES"><meta property="og:site_name" content="Mus GTO">
 <meta property="og:title" content="Mus GTO: el equilibrio de Nash aplicado al mus"><meta property="og:description" content="Cuándo cortar, qué cartas guardar y cuánto envidar, calculado como en el póker: 330 manos, cuatro posiciones y cualquier tanteo sobre 40 tantos, con 8 reyes."><meta property="og:url" content="https://maxvilarasau.github.io/mus-gto/"><meta property="og:image" content="https://maxvilarasau.github.io/mus-gto/assets/og.png"><meta name="twitter:card" content="summary_large_image">
-<link rel="icon" href="assets/icono-48.png?v=9b" sizes="48x48" type="image/png"><link rel="icon" href="assets/icono.svg?v=9b" sizes="any" type="image/svg+xml"><link rel="apple-touch-icon" href="assets/icono-180.png?v=9b">
+<link rel="icon" href="assets/icono-48.png?v=10" sizes="48x48" type="image/png"><link rel="icon" href="assets/icono.svg?v=10" sizes="any" type="image/svg+xml"><link rel="apple-touch-icon" href="assets/icono-180.png?v=10">
 <link rel="preload" href="assets/fuentes/ibarra.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="assets/estilo.css?v=9">
+<link rel="stylesheet" href="assets/estilo.css?v=10">
 </head>
-<body data-palo="oros" class="inicio">
+<body>
 <header class="cabecera"><a class="marca" href="index.html">Mus GTO</a><nav class="nav" aria-label="Secciones"><a href="index.html" data-icono="oros" aria-current="page">Inicio</a><a href="recursos.html" data-icono="copas">Recursos</a><a href="jugar.html" data-icono="espadas">Jugar</a><a href="mas.html" data-icono="bastos">Más</a></nav></header>
 <main>
 <section class="mesa" aria-label="Una mano de mus">
-  <div class="tapada arriba" data-cartas="x x x x" aria-hidden="true"></div><div class="tapada izq" data-cartas="x x x x" aria-hidden="true"></div><div class="tapada der" data-cartas="x x x x" aria-hidden="true"></div>
-  <h1>Mus GTO</h1>
-  <p class="lema">El equilibrio de Nash aplicado al mus, a 40 tantos y con 8 reyes</p>
+  <div class="tapada izq" data-cartas="x x x x" aria-hidden="true"></div><div class="tapada der" data-cartas="x x x x" aria-hidden="true"></div>
+  <header class="titular"><h1>Mus GTO</h1><p>El equilibrio de Nash aplicado al mus, a 40 tantos y con 8 reyes</p></header>
   <div class="pregunta" id="pregunta" aria-live="polite"></div>
   <div class="mano4" id="mano"></div>
   <div class="acciones fila centro" id="acciones"></div>
 </section>
-<div class="envoltorio">
-<article class="pliego lectura">
+<div class="envoltorio largo"><nav class="indice-pag" aria-label="Índice"><ol><li><a href="#que">Qué es esto</a></li><li><a href="#puro">Por qué no hay un GTO puro</a></li><li><a href="#aproximacion">La aproximación de Max Vilarasau Serra</a></li></ol></nav><div>
+<article class="pliego lectura" id="que">
   <h2>Qué es esto</h2>
   <p class="entrada">En el póker hace años que se estudia cómo jugaría alguien a quien no se le pudiera ganar a la larga. A esa forma de jugar se la llama GTO, <i lang="en">game theory optimal</i>. En teoría de juegos tiene otro nombre: equilibrio de Nash.</p>
   <p>Esta web hace la misma pregunta sobre el mus. Un programa ha calculado, para cada mano posible, cada sitio en la mesa, cada tanteo y las cartas que quedan en el mazo, si conviene cortar o dar mus, qué guardar y cuánto envidar en cada lance.</p>
@@ -37,7 +36,7 @@
     <tr><th scope="row">All-in</th><td>Órdago</td></tr></tbody></table></div>
   <p>En <a href="recursos.html">Recursos</a> están las reglas, la teoría con los rangos completos, el diseño de los naipes y las frases célebres. En <a href="jugar.html">Jugar</a> ves tu sitio, el tanteo, lo que han dicho los demás y tus cartas, decides y el modelo te pone nota.</p>
 </article>
-<article class="pliego lectura">
+<article class="pliego lectura" id="puro">
   <h2>Por qué en el mus no hay un GTO puro</h2>
   <p>En el póker de uno contra uno el equilibrio trae garantía: quien lo juega no pierde a la larga, haga lo que haga el otro, y hay algoritmos que llegan hasta él. En el mus esa garantía se rompe por cuatro sitios.</p>
   <h3>Se juega por parejas</h3>
@@ -52,16 +51,16 @@
   <h3>Y si se pudiera, no habría mus</h3>
   <p>Entre cuatro jugadores perfectos casi nunca habría descarte. Lo que le viene bien a una pareja le viene mal a la otra, así que casi siempre hay alguien a quien le interesa cortar. No es una impresión: <a href="gto.html#lean">está demostrado</a>. Un equilibrio puro sería otro juego, no el que se juega en la mesa.</p>
 </article>
-<article class="pliego lectura">
+<article class="pliego lectura" id="aproximacion">
   <h2>La aproximación de Max Vilarasau Serra</h2>
   <p>Lo que encontrarás aquí, por tanto, no es «el» GTO del mus. Es la aproximación de Max Vilarasau Serra: un mus algo simplificado, con los supuestos a la vista, resuelto con la misma familia de algoritmos que usan los programas de póker.</p>
   <p>Las reglas son las del reglamento de La Federación de Mus. Los supuestos principales son dos. Nadie pasa señas. Y los cuatro jugadores parten de <a href="gto.html#costumbre">la costumbre de la mesa</a>, y se apartan de ella cuando sale a cuenta: así hay mus, se envida con medida y los consejos sirven para una partida de verdad.</p>
   <p>Cómo se ha hecho está contado en <a href="gto.html#calculo">la página de GTO</a>. Las cuentas principales llevan además su demostración, comprobada por ordenador.</p>
   <p class="fila" style="margin-top:1.4em"><a class="boton" href="jugar.html">Ponerme a prueba</a><a class="boton linea" href="gto.html#rangos">Ver los rangos</a></p>
 </article>
-</div>
+</div></div>
 </main>
 <footer class="pie"><span>Mus GTO, un proyecto de Max Vilarasau Serra</span><nav aria-label="Pie"><a href="reglas.html">Reglas</a><a href="gto.html">GTO</a><a href="mas.html#aviso">Aviso</a><a href="mas.html#contacto">Contacto</a></nav></footer>
-<script src="assets/naipes.js?v=9"></script><script src="assets/motor.js?v=9"></script><script src="assets/comun.js?v=9"></script><script src="assets/portada.js?v=9"></script>
+<script src="assets/naipes.js?v=10"></script><script src="assets/motor.js?v=10"></script><script src="assets/comun.js?v=10"></script><script src="assets/portada.js?v=10"></script><script src="assets/indice.js?v=10"></script>
 </body>
 </html>
