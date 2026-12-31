@@ -91,8 +91,8 @@ p { margin: 0 0 1em; } button, select, input { font: inherit; color: inherit; }
 /* portada: el título, cuatro cartas abiertas en abanico y las dos entradas */
 .mesa { position: relative; overflow: hidden; display: flex; flex-direction: column; align-items: center; padding: 0 16px 44px; text-align: center; }
 /* el abanico: todas las cartas giran sobre el mismo punto, por debajo de la mano, y la primera va delante. --w es el ancho de una carta */
-.abierta { --w: clamp(84px, 18.4vh, 190px); position: relative; width: calc(3.7 * var(--w)); height: calc(2.13 * var(--w)); max-width: 100%; }
-.abierta .naipe { position: absolute; left: calc(50% - var(--w) / 2); top: calc(.05 * var(--w)); width: var(--w); transform-origin: 50% calc(2.62 * var(--w)); transform: rotate(var(--g)); } .abierta .naipe:nth-child(1) { --g: -33deg; z-index: 4; } .abierta .naipe:nth-child(2) { --g: -11.2deg; z-index: 3; } .abierta .naipe:nth-child(3) { --g: 10.8deg; z-index: 2; } .abierta .naipe:nth-child(4) { --g: 32.6deg; z-index: 1; }
+.abierta { --w: clamp(90px, 20.6vh, 206px); position: relative; width: calc(3.48 * var(--w)); height: calc(1.9 * var(--w)); max-width: 100%; }
+.abierta .naipe { position: absolute; left: calc(50% - var(--w) / 2); top: calc(.03 * var(--w)); width: var(--w); transform-origin: 50% calc(5.33 * var(--w)); transform: rotate(var(--g)); } .abierta .naipe:nth-child(1) { --g: -13.6deg; z-index: 4; } .abierta .naipe:nth-child(2) { --g: -4.6deg; z-index: 3; } .abierta .naipe:nth-child(3) { --g: 4.4deg; z-index: 2; } .abierta .naipe:nth-child(4) { --g: 13.4deg; z-index: 1; }
 .mano4 { display: flex; justify-content: center; gap: 12px; } .mano4 > * { width: clamp(74px, 8.6vw, 122px); flex: none; }
 .mesa .acciones { margin-top: 22px; }
 
@@ -115,7 +115,7 @@ p { margin: 0 0 1em; } button, select, input { font: inherit; color: inherit; }
   .nav { position: fixed; left: 0; right: 0; bottom: 0; background: var(--hondo); padding: 5px 6px calc(5px + env(safe-area-inset-bottom)); gap: 4px; z-index: 20; box-shadow: 0 -1px 0 rgba(242,228,194,.18); }
   .nav a { flex: 1; flex-direction: column; gap: 0; padding: 7px 2px 8px; font-size: 15.5px; line-height: 1.15; } .nav .palo { width: 25px; height: 25px; }
   .lectura { font-size: 20px; } .envoltorio { padding-inline: 17px 18px; } .pliego { --k: .5; padding: 36px 24px 30px; margin: 12px auto 44px; } .titular { --k: .52; width: calc(100% - 40px); margin: 14px auto 36px; padding: 33px 14px 20px; } .pliego h3, .lectura h3 { font-size: 25px; }
-  .mesa { padding: 0 10px 34px; } .mesa .titular { width: calc(100% - 20px); } .mesa .titular p { max-width: 15.5em; } .abierta { --w: min(calc((100vw - 22px) / 3.7), 16.4vh); } .mesa .acciones { margin-top: 16px; }
+  .mesa { padding: 0 10px 34px; } .mesa .titular { width: calc(100% - 20px); } .mesa .titular p { max-width: 15.5em; } .abierta { --w: min(calc((100vw - 22px) / 3.48), 18.4vh); } .mesa .acciones { margin-top: 16px; }
   .mano4 { gap: 7px; } .mano4 > * { width: calc((100vw - 20px - 21px - 8px) / 4); max-width: 96px; } .dicho { min-width: 0; flex: 1; padding: 16px 10px 19px; font-size: 25px; } .mesa .acciones { width: 100%; }
   .pie { flex-direction: column; } .tabla table { font-size: 16.5px; } .tabla th, .tabla td { padding-right: 8px; } .tabla .n { padding-left: 8px; }
 }
