@@ -11,10 +11,10 @@
 <meta property="og:title" content="GTO: el equilibrio de Nash en el mus | Mus GTO"><meta property="og:description" content="La teoría completa: rangos de las 330 manos por posición y tanteo, qué cartas guardar, qué hacer con los ases, cuánto envidar y cuándo querer un envite o un órdago."><meta property="og:url" content="https://maxvilarasau.github.io/mus-gto/gto.html"><meta property="og:image" content="https://maxvilarasau.github.io/mus-gto/assets/og.png"><meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="assets/icono-48.png?v=14" sizes="48x48" type="image/png"><link rel="icon" href="assets/icono.svg?v=14" sizes="any" type="image/svg+xml"><link rel="apple-touch-icon" href="assets/icono-180.png?v=14">
 <link rel="preload" href="assets/fuentes/ibarra.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="assets/estilo.css?v=14">
+<link rel="stylesheet" href="assets/estilo.css?v=14.1">
 </head>
 <body>
-<header class="cabecera"><a class="marca" href="index.html">Mus GTO</a><nav class="nav" aria-label="Secciones"><a href="index.html" data-icono="oros">Inicio</a><a href="recursos.html" data-icono="copas" aria-current="page">Recursos</a><a href="jugar.html" data-icono="espadas">Jugar</a><a href="mas.html" data-icono="bastos">Más</a></nav></header>
+<header class="cabecera"><a class="marca" href="index.html"><img src="assets/marca.svg?v=1" width="196" height="60" alt="Mus GTO"><img class="aro" src="assets/marca-aro.svg?v=1" width="46" height="60" alt=""></a><nav class="nav" aria-label="Secciones"><a href="index.html" data-icono="oros">Inicio</a><a href="jugar.html" data-icono="copas">Entrenar</a><a href="recursos.html" data-icono="espadas" aria-current="page">Recursos</a><a href="mas.html" data-icono="bastos">Más</a></nav></header>
 <main>
 <header class="titular"><h1>GTO</h1><p>Qué manos cortar y cuánto envidar según tus cartas, tu sitio y el tanteo, y de dónde salen los números</p></header>
 <nav class="subnav" aria-label="Recursos"><a href="reglas.html">Reglas</a><a href="gto.html" aria-current="page">GTO</a><a href="naipes.html">Los naipes</a><a href="frases.html">Frases</a></nav>
@@ -164,7 +164,7 @@
 <tr><th scope="row">Tres cartas</th><td class="n">65&nbsp;%</td><td class="n">52&nbsp;%</td><td class="n">16&nbsp;%</td></tr>
 <tr><th scope="row">Las cuatro</th><td class="n">59&nbsp;%</td><td class="n">36&nbsp;%</td><td class="n">12&nbsp;%</td></tr></tbody></table></div>
 <p class="pie-fig">Media de los cuatro sitios.</p>
-<p>Cambia las decisiones. El postre recibe <span class="fichas"><span>R</span><span>C</span><span>S</span><span>7</span></span> en el primer descarte y los otros tres vuelven a dar mus. Si sus dos contrarios han pedido una carta cada uno, corta el 9&nbsp;% de las veces; si han pedido cuatro, el 33&nbsp;%. En <a href="jugar.html">Jugar</a> ves cuántas ha pedido cada uno, y la nota lo tiene en cuenta.</p>
+<p>Cambia las decisiones. El postre recibe <span class="fichas"><span>R</span><span>C</span><span>S</span><span>7</span></span> en el primer descarte y los otros tres vuelven a dar mus. Si sus dos contrarios han pedido una carta cada uno, corta el 9&nbsp;% de las veces; si han pedido cuatro, el 33&nbsp;%. En <a href="jugar.html">Entrenar</a> ves cuántas ha pedido cada uno, y la nota lo tiene en cuenta.</p>
 </article>
 <article class="pliego lectura" id="mazo">
 <h2>El mazo: cuánto queda</h2>
@@ -246,7 +246,7 @@
 <p>El cálculo trata los lances por separado, y eso es una simplificación. Para corregirla, en cada tanteo se juegan unos 16 millones de manos con la baraja entera y las estrategias ya fijas, y los números de cortar y de dar mus se ajustan a lo que sale. En total son más de 1.600 millones de manos.</p>
 <p>Después se ha comprobado en seis tanteos, con otros 65 millones de manos en cada uno que no se usaron para el ajuste. Con las primeras cartas, la ventaja de cortar se desvía de media 0,06 tantos a 0 iguales, 0,12 a 32 iguales y 0,4 a 36 iguales. Eso apenas mueve las veces que se corta: donde la web dice 40 de cada 100 podrían ser 39 o 41. Cerca del final todo es menos firme, porque manda el órdago y un tanto vale mucho. A 38 iguales la desviación es de 0,8 tantos, y lo que se corta cambiaría unos tres puntos. En ningún tanteo pasa una mano de cortarse a dar mus, ni al revés. Tras un mus el error es mayor, entre dos y seis décimas, y tras dos salen tan pocas manos que no se puede medir bien.</p>
 <h3>En tu navegador</h3>
-<p>En <a href="jugar.html">Jugar</a> y en la calculadora de envites, el mismo programa hace la cuenta en el momento. Ahí sí se tiene en cuenta todo lo dicho: quién ha cortado, cuántas cartas ha pedido cada uno y qué ha envidado en los lances anteriores. Por eso puedes envidar cualquier cantidad.</p></section>
+<p>En <a href="jugar.html">Entrenar</a> y en la calculadora de envites, el mismo programa hace la cuenta en el momento. Ahí sí se tiene en cuenta todo lo dicho: quién ha cortado, cuántas cartas ha pedido cada uno y qué ha envidado en los lances anteriores. Por eso puedes envidar cualquier cantidad.</p></section>
 <section id="lean"><h2 style="margin-top:1.3em">Comprobado con Lean</h2>
 <p><a href="https://lean-lang.org">Lean</a> es un lenguaje para escribir demostraciones que el ordenador revisa paso a paso. Si falta algo o hay un error, no las acepta. Estas son las que sostienen esta página, y se pueden leer enteras en el repositorio.</p>
 <ul>
@@ -261,7 +261,7 @@
 <ul><li>Las señas y la conversación. Con señas, los compañeros se coordinan mejor y cambia con qué se corta.</li>
 <li>Cómo se juega en tu mesa. La costumbre de partida sale de partidas en línea. Si en la tuya se corta mucho más o se envida mucho menos, algunos consejos cambiarán.</li>
 <li>Del tercer mus en adelante. El modelo ya no cuenta cuántos van, sólo si el mazo se ha vuelto a barajar.</li>
-<li>Las cartas que recuerdas. En Jugar se tiene en cuenta lo que has tirado tú, pero lo demás que hay en el mazo es una media.</li>
+<li>Las cartas que recuerdas. En Entrenar se tiene en cuenta lo que has tirado tú, pero lo demás que hay en el mazo es una media.</li>
 <li>Cortar fuera de turno. El reglamento lo permite cuando a una pareja le faltan cinco tantos o menos <span class="art">(art. 28)</span>; el modelo sigue siempre el orden de mano, tercero, segundo y postre.</li>
 <li>Las manías de cada contrario. Los cuatro siguen la misma costumbre y ninguno aprende de cómo ha jugado otro en las manos anteriores.</li></ul>
 <p>Tampoco hay garantía matemática para la mano entera. Con dos parejas y cartas ocultas entre compañeros, estos algoritmos dan estrategias difíciles de mejorar, pero no una demostración. Por eso se presenta como una aproximación.</p></section>
