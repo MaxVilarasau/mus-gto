@@ -47,13 +47,13 @@ struct Servicio {
       for (int p = 0; p < 4; p++) { int d = N - antes; d = d < 0 ? 0 : d > n[p] ? n[p] : d; antes += n[p]; float y = quedan[N]; for (int j = 0; j < 4; j++) if (j != p) y *= pide[j][n[j]]; Q[p][n[p]][d][s] += y; } } }
   }
 };
-// Costumbre al cortar, según la jugada, el sitio y los mus que van. Está ajustada a lo que pasa en partidas de verdad (Ludoteka, ocho reyes por parejas): hay mus de primeras en el 28 % de las manos,
-// tras un mus en el 19 % y tras dos en el 14 %, y la mano, con treinta y una, solo corta el 23 % de las veces: espera a que corte otro
-enum { K31, KDUP, KMED, KJP, KJ2, KJ, KRR, KPAR, KNADA, NKC };                       // treinta y una, duples, medias, otro juego con pares, 32 o 40 sin pares, otro juego sin pares, dos reyes, otro par y nada
-static float CC[NKC] = {.80f, .80f, .50f, .42f, .22f, .08f, .04f, .025f, .01f}, CM31 = .055f, CS[4] = {1.1f, 1.2f, -.9f, .5f}, CR[3] = {.8f, 1.15f, .6f}; // cuánto se corta con cada cosa; la mano con treinta y una; lo que cambia con el sitio y con los mus que van, en escala logística
-EN int claseCorte(const Tablas &T, int h) { const int j = T.j[h], v = T.pv[h]; return j == 8 ? K31 : v == 3 ? KDUP : v == 2 ? KMED : j && v ? KJP : j >= 6 ? KJ2 : j ? KJ : T.cnt[h][7] >= 2 ? KRR : v ? KPAR : KNADA; }
-// p: sitio (-1 en la primera mano de la partida, en la que aún no hay mano); r: mus que van
-EN float costCorte(const Tablas &T, int h, int p, int r) { const int k = claseCorte(T, h); const bool m = p == 0 && k == K31; const float c = m ? CM31 : CC[k], l = logf_(c / (1 - c)) + (m || p < 0 ? 0 : CS[p]) - (r ? CR[r - 1] : 0); return 1 / (1 + expf_(-l)); }
+// Costumbre al cortar, según la jugada y los mus que van. Es la de cualquier mesa: se corta con treinta y una, con duples, con medias o con juego y pares, y con lo demás se da mus. Esas manos
+// son el 27 % de las que se reparten, y si los cuatro hicieran justo eso habría mus de primeras el 28 % de las veces, que es lo que publica Ludoteka. El sitio y el tanteo los pone el cálculo, no la costumbre
+enum { K31, KDUP, KMEDB, KMED, KJR, KJF, KJB, K32, KJ, K30, KRR, KPAR, KNADA, NKC }; // treinta y una; duples; medias de reyes o con juego; otras medias; juego con dos reyes, con otra pareja de figuras y con una pareja baja; 32 y otro juego, sin pares; treinta al punto; dos reyes; otro par; nada
+static float CC[3][NKC] = {{.995f, .995f, .99f, .93f, .99f, .93f, .42f, .08f, .025f, .035f, .035f, .007f, .002f}, {.995f, .995f, .99f, .84f, .985f, .55f, .13f, .04f, .012f, .015f, .015f, .004f, .001f}, {.995f, .995f, .99f, .75f, .98f, .35f, .07f, .03f, .01f, .01f, .01f, .003f, .001f}}; // de primeras, tras un mus y tras dos o más
+EN int claseCorte(const Tablas &T, int h) { const int j = T.j[h], v = T.pv[h]; const u8 *c = T.cnt[h]; if (j == 8) return K31; if (v == 3) return KDUP; if (v == 2) return j || c[7] == 3 ? KMEDB : KMED; if (j && v) return c[7] >= 2 ? KJR : c[6] >= 2 || c[5] >= 2 ? KJF : KJB; if (j) return j == 7 ? K32 : KJ;
+  const int s = c[0] + 4 * c[1] + 5 * c[2] + 6 * c[3] + 7 * c[4] + 10 * (c[5] + c[6] + c[7]); return s == 30 ? K30 : c[7] >= 2 ? KRR : v ? KPAR : KNADA; }
+EN float costCorte(const Tablas &T, int h, int, int r) { return CC[r > 2 ? 2 : r][claseCorte(T, h)]; }
 // Costumbre al descartar (sin normalizar). También ajustada a Ludoteka: cuántas cartas pide cada uno y con cuántos reyes y ases se queda tras cada mus
 static float DR = .08f, DA2 = 1, DA = .10f, DAA = 2.5f, DC[2] = {.8f, .3f}, DS[2] = {.6f, 1}, DP = 1, DB = .09f; // tirar un rey; guardar un as con dos reyes, uno suelto y cada uno de más; tirar un caballo y guardar una sota, sin rey y con rey; guardar una pareja baja y una carta baja
 EN float costDescarte(const u8 *K, const u8 *c) {

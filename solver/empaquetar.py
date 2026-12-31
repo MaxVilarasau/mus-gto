@@ -10,10 +10,13 @@ def lee(fn):
     assert k == len(x), (k, len(x)); r['dif'] = (r['ec'] - r['ec0']) - (r['em'] - r['em0']); return r
 # Hay manos con las que el equilibrio mezcla cortar y dar mus porque los demás ajustan su respuesta. En la última vuelta esa respuesta se va a un lado o al otro y la ventaja sale exagerada.
 # Donde la ventaja no cuadra con la frecuencia, que es media de las vueltas, vale la que cuadra
+# para dar mus con una mano de cortar la ventaja cuenta la mitad y, si a los otros les faltan más de cinco tantos, como mucho un tanto (igual que en modelo.hpp)
+empuja = lambda v, l, lejos: np.where((l > 0) & (v < 0), np.maximum(v / 2, np.where(lejos, -1., -99.)), v)
+deshace = lambda x, l, lejos: np.where((l > 0) & (x < 0), 2 * np.maximum(x, np.where(lejos, -1., -99.)), x)
 def cuadra(r, bajo=.03, alto=.12):
-    e0, m0, mu, esc, LC = r['ec0'], r['em0'], r['mu'], r['esc'], r['lc']; v = (e0 - m0) / esc; n = 1 / (1 + np.exp(np.clip(LC + v, -60, 60))); f = np.clip(mu, 1e-4, 1 - 1e-4)
-    k = np.clip((np.abs(n - mu) - bajo) / (alto - bajo), 0, 1); k = k * k * (3 - 2 * k); v = (1 - k) * v + k * (np.log((1 - f) / f) - LC); V = (1 - mu) * e0 + mu * m0
-    r['ec'] = np.where(k > 0, V + mu * v * esc, e0) + r['ec'] - e0; r['em'] = np.where(k > 0, V - (1 - mu) * v * esc, m0) + r['em'] - m0; return r
+    e0, m0, mu, esc, LC = r['ec0'], r['em0'], r['mu'], r['esc'], r['lc']; lejos = np.array([r['b'], r['a']] * 2)[None, :, None] <= 34; la = max(esc, .01); v = (e0 - m0) / la; n = 1 / (1 + np.exp(np.clip(LC + empuja(v, LC, lejos), -60, 60))); f = np.clip(mu, 1e-4, 1 - 1e-4)
+    k = np.clip((np.abs(n - mu) - bajo) / (alto - bajo), 0, 1); k = k * k * (3 - 2 * k); v = (1 - k) * v + k * deshace(np.log((1 - f) / f) - LC, LC, lejos); V = (1 - mu) * e0 + mu * m0
+    r['ec'] = np.where(k > 0, V + mu * v * la, e0) + r['ec'] - e0; r['em'] = np.where(k > 0, V - (1 - mu) * v * la, m0) + r['em'] - m0; return r
 def escribe(r, fn):
     base = np.array([r['W'], 1 - r['W']] * 2)[None, :, None]; T = lambda v: np.clip(np.round((v - base) / r['esc'] * 400), -32767, 32767).astype('<i2')
     lo = np.log(np.clip(1 - r['mu'], 1e-6, 1) / np.clip(r['mu'], 1e-6, 1)); c = np.clip(np.round((lo + 8) / 16 * 255), 0, 255).astype('u1') # corte, en escala logística

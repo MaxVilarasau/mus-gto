@@ -17,20 +17,27 @@ static double reloj_() { static auto t0 = std::chrono::steady_clock::now(); retu
 static std::string nombre(const Tablas &T, int h) { std::string s; for (int k = 0; k < 4; k++) s += "14567SCR"[T.c[h][k]]; return s; }
 
 struct Azar { uint64_t s; Azar(uint64_t x) : s(x * 0x9E3779B97F4A7C15ull + 1) {} uint64_t sig() { uint64_t z = (s += 0x9E3779B97F4A7C15ull); z = (z ^ (z >> 30)) * 0xBF58476D1CE4E5B9ull; z = (z ^ (z >> 27)) * 0x94D049BB133111EBull; return z ^ (z >> 31); } float u() { return (sig() >> 40) * (1.f / 16777216.f); } int n(int k) { return (int)((sig() >> 32) * (uint64_t)k >> 32); } };
-struct Ajustes { float lamE = .4f, lamC = 1.f, lamD = .30f; Costumbre C = COST; int it0 = 80, it1 = 24, it2 = 16, vueltas = 7, fino = 3, cuantas = 1000000; bool corrido = false; }; // cuántos tantos hay que ganar para salirse de la costumbre al envidar, al cortar y al descartar
+struct Ajustes { float lamE = .4f, lamC = 1, lamD = .30f; Costumbre C = COST; int it0 = 80, it1 = 24, it2 = 16, vueltas = 7, fino = 3, cuantas = 1000000; bool corrido = false; }; // cuántos tantos hay que ganar para salirse de la costumbre al envidar, al cortar y al descartar
+// La costumbre se deja cuando compensa, con una excepción: dar mus con una mano de cortar (el mus negro) sólo sale a cuenta mientras nadie se lo espera. Ahí la ventaja cuenta la mitad y, mientras a los
+// otros les falten más de cinco tantos, como mucho un tanto. l: costumbre, en logit; d: tantos que gana cortar, partidos por lamC; lejos: si a los otros les falta. Y lo contrario: de cuánto se corta, la ventaja
+static inline float empuja(float d, float l, bool lejos) { return l > 0 && d < 0 ? std::max(.5f * d, lejos ? -1.f : -99.f) : d; }
+static inline float deshace(float x, float l, bool lejos) { return l > 0 && x < 0 ? 2 * std::max(x, lejos ? -1.f : -99.f) : x; }
 // Los envites se resuelven una vez por ronda (primeras cartas, un mus, dos y mazo rebarajado); lo que vale cada mano, el corte y el descarte, en cada uno de los siete estados
 struct Modelo {
   const Tablas *T; const Descartes *D; Lance *L; Mesa *A; Ajustes J; int a, b; const float *W; float esc;
   std::vector<float> R[RO][4][NS]; int reloj[RO][4][NS]; bool hay[RO][4][NS]; std::vector<float> gN[RO][4], gD[RO][4]; bool hg[RO][4];
   float P[NE][4][NH], mu[NE][4][NH], V[NE][4][4][NH], V2[NE][4][NH], EC[NE][4][NH], EM[NE][4][NH], EC0[NE][4][NH], EM0[NE][4][NH], X[NE][4][NH], net[RO][4][4][NH][4], ord[RO][4][4][NH];
   float llega[NE], quedan[NE][25], mazo[NE][8], monton[NE][4][8], antes[NE][8]; Servicio Sv[NE]; // EC0 y EM0: lo mismo antes de corregirlo con manos jugadas. llega: prob. de pasar por ese estado; quedan: cartas en el mazo; mazo: qué hay en él; antes: lo ya tirado; monton: lo que se barajaría, visto por cada uno
-  std::vector<float> del[NE][4], vd[NE][4], ld0; float lc0[NE][4][NH]; int dk[NH];          // del: prob. de guardar cada K; vd: lo que vale
+  std::vector<float> del[NE][4], vd[NE][4], ld0; float lc0[NE][4][NH], lcJ[NE][4][NH]; float pesoR = 0; int dk[NH];          // del: prob. de guardar cada K; vd: lo que vale
   float mEC[NE][4][NH], mEM[NE][4][NH], mV2[NE][4][NH]; int medias = 0; // lo mismo, en media de las últimas vueltas; medias: cuántas van
   double cambio, kap[NE]; int cuantas = 0; static const int NGR = 25; bool medido = false; double mMazo[NE][8], mAntes[NE][8], mQuedan[NE][25], mLlega[NE], mMus[NE], mTodos[NE], mGr[NE][4][NGR]; int grupo(int h) const { return T->cnt[h][7] * 5 + T->cnt[h][0]; } // lo mismo, contado con cartas de verdad cuando han dado mus los cuatro
   void init(const Tablas &t, const Descartes &d, Lance &l, Mesa &m) { T = &t; D = &d; L = &l; A = &m; int n = 0; for (int h = 0; h < NH; h++) { dk[h] = n; n += (int)d.nde[h]; }
     for (int r = 0; r < RO; r++) for (int c = 0; c < 4; c++) { for (int i = 0; i < NS; i++) { R[r][c][i].assign(340 * MC, 0); hay[r][c][i] = false; reloj[r][c][i] = 0; } gN[r][c].assign(5 * 4 * 2 * KP * MC, 0); gD[r][c] = gN[r][c]; hg[r][c] = false; }
-    ld0.assign(n, 0); for (int h = 0; h < NH; h++) { for (int e = 0; e < NE; e++) for (int p = 0; p < 4; p++) { const double t = costCorte(*T, h, J.corrido ? -1 : p, RONDA[e]); lc0[e][p][h] = std::log(t / (1 - t)); } double z = 0; for (int k = 0; k < D->nde[h]; k++) z += ld0[dk[h] + k] = costDescarte(D->cu[D->de[h][k]], T->cnt[h]); for (int k = 0; k < D->nde[h]; k++) ld0[dk[h] + k] = std::log(ld0[dk[h] + k] / z); }
+    ld0.assign(n, 0); for (int h = 0; h < NH; h++) { for (int e = 0; e < NE; e++) for (int p = 0; p < 4; p++) { const double t = costCorte(*T, h, J.corrido ? -1 : p, RONDA[e]); lcJ[e][p][h] = lc0[e][p][h] = std::log(t / (1 - t)); } double z = 0; for (int k = 0; k < D->nde[h]; k++) z += ld0[dk[h] + k] = costDescarte(D->cu[D->de[h][k]], T->cnt[h]); for (int k = 0; k < D->nde[h]; k++) ld0[dk[h] + k] = std::log(ld0[dk[h] + k] / z); }
     for (int e = 0; e < NE; e++) for (int p = 0; p < 4; p++) { del[e][p].assign(n, 0); vd[e][p] = del[e][p]; for (int h = 0; h < NH; h++) { mu[e][p][h] = 1 / (1 + std::exp(lc0[e][p][h])); for (int k = 0; k < D->nde[h]; k++) { const int K = D->de[h][k]; int re = D->cu[K][7]; del[e][p][dk[h] + k] = D->tam[K] == re && re == std::min<int>(3, T->cnt[h][7]) ? 1 : 0; } } } }
+  // con el juego casi decidido un tanto no vale nada y cualquier diferencia parecería enorme: para salirse de la costumbre al cortar hace falta, al menos, un 1 % de probabilidad de ganar el juego
+  float unidad() const { return J.lamC * std::max(esc, .01f); }
+  bool lejos(int p) const { return (p & 1 ? a : b) <= 34; } // a la otra pareja aún le faltan más de cinco tantos
   int turno(int i) const { return J.corrido ? i : ORDEN[i]; } // quién habla en el turno i y en qué turno habla cada sitio. En la primera mano de la partida aún no hay mano: se habla uno detrás de otro
   double da(int e, int p) const { double t = 0; for (int h = 0; h < NH; h++) t += P[e][p][h] * mu[e][p][h]; return t; } // prob. de que p dé mus
   // qué pide cada uno, qué queda en el mazo y qué se ha tirado, si en el estado e dan mus los cuatro
@@ -91,22 +98,27 @@ struct Modelo {
       for (int k = 0; k < nk; k++) { const int K = D->de[h][k], n = 4 - D->tam[K]; const i16 *s = &D->sale[D->ini[K]]; double t = 0, z = 0; bool hecho = false; for (int d = 0; d <= n; d++) { if (!usa[p][n][d]) continue; if (d < n && !hecho) { D->delMonton(*T, monton[e][p], h, K, pl); hecho = true; } D->mezcla(n, d, pm, pl, o); const float *u = U[p][n][d]; for (int i = 0; i < NP[n]; i++) t += o[i] * u[s[i]]; for (int x = 0; x < NE; x++) z += S.Q[p][n][d][x]; } vv[k] = t / z; mx = std::max(mx, t / z); }
       double z = 0, x = 0; static double w[16]; for (int k = 0; k < nk; k++) z += w[k] = std::exp((vv[k] - mx) / ld + ld0[dk[h] + k]); for (int k = 0; k < nk; k++) { dl[k] = (1 - amort) * w[k] / z + amort * dl[k]; x += w[k] / z * vv[k]; } X[e][p][h] = x; } }
   }
+  // De costumbre se corta por la jugada: treinta y una, duples, medias, juego con pares. Pero cuando a las dos parejas les falta muy poco, los últimos lances ya no se cuentan y unos duples bajos no valen nada:
+  // ahí la costumbre pasa poco a poco a mirar lo que vale la mano en ese tanteo, y se corta con una de cada cuatro, las mejores
+  void costumbre(int e) {
+    for (int p = 0; p < 4; p++) { if (pesoR <= 0) { memcpy(lc0[e][p], lcJ[e][p], sizeof lc0[e][p]); continue; } static const float UMBRAL[3] = {.27f, .21f, .18f}; const float *v = medias ? mEC[e][p] : V[e][p][p]; std::array<int, NH> o; for (int h = 0; h < NH; h++) o[h] = h; std::sort(o.begin(), o.end(), [&](int x, int y) { return v[x] > v[y]; });
+      double ac = 0; for (int h : o) { const float q = ac + T->prob[h] / 2, l = std::min(5.3f, std::max(-5.5f, (UMBRAL[std::min(RONDA[e], 2)] - q) / .035f)); ac += T->prob[h]; lc0[e][p][h] = (1 - pesoR) * lcJ[e][p][h] + pesoR * l; } } }
   // fase del mus: del último estado al primero. El de baraja nueva se repite
   void mus(float amort) {
-    cambio = 0; static float mb[4][NH]; const float la = J.lamC * esc;
-    for (int e = NE - 1; e >= 0; e--) { composicion(e); const bool fin = e == NE - 1;
+    cambio = 0; static float mb[4][NH]; const float la = unidad();
+    for (int e = NE - 1; e >= 0; e--) { composicion(e); costumbre(e); const bool fin = e == NE - 1;
       for (int j = 0; j < 4; j++) for (int h = 0; h < NH; h++) { double u = 0, t = 0; for (int y = 0; y < NH; y++) { const double w = P[e][j][y] * T->rem[h][y]; t += w; u += w * mu[e][j][y]; } mb[j][h] = std::min(1., u / t * kap[e]); }
       if (fin && X[e][0][0] == 0) for (int p = 0; p < 4; p++) for (int h = 0; h < NH; h++) { V2[e][p][h] = 0; for (int c = 0; c < 4; c++) V2[e][p][h] += .25f * V[e][c][p][h]; }
       for (int rep = 0; rep < (fin ? 4 : 1); rep++) { descartes(e, amort);
         for (int p = 0; p < 4; p++) for (int h = 0; h < NH; h++) { double m = 1, v = 0; for (int i = turno(p) + 1; i < 4; i++) { const int c = turno(i); v += m * (1 - mb[c][h]) * V[e][c][p][h]; m *= mb[c][h]; } EM[e][p][h] = v + m * X[e][p][h]; EC[e][p][h] = V[e][p][p][h]; const bool ya = rep == (fin ? 3 : 0); float dc = EC[e][p][h] - EM[e][p][h];
           if (medias) { const float g = 1.f / (medias + PESO0), x = mEC[e][p][h] + g * (EC[e][p][h] - mEC[e][p][h]), y = mEM[e][p][h] + g * (EM[e][p][h] - mEM[e][p][h]); dc = x - y; if (ya) mEC[e][p][h] = x, mEM[e][p][h] = y; }
-          const float n = 1 / (1 + std::exp(std::min(60.f, std::max(-60.f, lc0[e][p][h] + dc / la)))); if (ya) { cambio += T->prob[h] * std::fabs(n - mu[e][p][h]) / (4 * NE); mu[e][p][h] = medias ? n : (1 - amort) * n + amort * mu[e][p][h]; }
+          const float n = 1 / (1 + std::exp(std::min(60.f, std::max(-60.f, lc0[e][p][h] + empuja(dc / la, lc0[e][p][h], lejos(p)))))); if (ya) { cambio += T->prob[h] * std::fabs(n - mu[e][p][h]) / (4 * NE); mu[e][p][h] = medias ? n : (1 - amort) * n + amort * mu[e][p][h]; }
           m = 1; v = 0; for (int i = 0; i < turno(p); i++) { const int c = turno(i); v += m * (1 - mb[c][h]) * V[e][c][p][h]; m *= mb[c][h]; } V2[e][p][h] = v + m * (n * EM[e][p][h] + (1 - n) * EC[e][p][h]); if (medias && ya) mV2[e][p][h] += (V2[e][p][h] - mV2[e][p][h]) / (medias + PESO0); }
       }
     }
   }
   double gana() const { double t = 0; for (int h = 0; h < NH; h++) t += T->prob[h] * (V2[0][0][h] + V2[0][2][h] - V2[0][1][h] - V2[0][3][h]); return .5 + .25 * t; }
-  void pon(int a_, int b_, const float *w) { a = a_; b = b_; W = w; Mesa &m = *A; m.T = T; m.L = L; m.C = J.C; m.lamT = J.lamE; m.M.pon(a, b, W); m.ms = std::max(a, b) >= 30 ? MS : 1; m.opciones(40 - std::max(a, b)); esc = std::min(m.M.u, TOPE); }
+  void pon(int a_, int b_, const float *w) { a = a_; b = b_; W = w; Mesa &m = *A; m.T = T; m.L = L; m.C = J.C; m.lamT = J.lamE; m.M.pon(a, b, W); m.ms = std::max(a, b) >= 30 ? MS : 1; m.opciones(40 - std::max(a, b)); esc = std::min(m.M.u, TOPE); static const float PR[6] = {0, .1f, .2f, .35f, .6f, 1}; pesoR = J.corrido || std::min(a, b) < 35 ? 0 : PR[std::min(a, b) - 34]; }
   void resuelve(bool tibio, bool habla) {
     memset(X, 0, sizeof X); medido = false; for (int r = 0; r < RO; r++) for (int c = 0; c < 4; c++) hg[r][c] = false;
     for (int e = 0; e < J.vueltas; e++) { if (e || tibio) cuentaMazo(J.cuantas, 1000 + e, e > (tibio ? 0 : 2)); propaga(); for (int r = 0; r < RO; r++) for (int c = 0; c < 4; c++) contexto(r, c, !tibio && !e ? J.it0 : J.it1, e >= J.vueltas - J.fino); mus(!tibio && !e ? 0 : 1 - 2.f / (e + (tibio ? 4 : 3))); if (habla) { printf("  vuelta %d W %.5f cambio %.4f t=%.0f |", e, gana(), cambio, reloj_()); resumen(); } }
@@ -114,7 +126,7 @@ struct Modelo {
   // Cuando hay órdagos de por medio, los demás se creen el corte o no según cuántas veces se corte de verdad, y las vueltas se van a un lado y a otro. Se sigue desde donde está, decidiendo con la media de lo que ha salido hasta entonces
   static constexpr float PESO0 = 2; // lo que pesa el punto de partida
   void asienta(int n, bool habla) {
-    const float la = J.lamC * esc; for (int e = 0; e < NE; e++) for (int p = 0; p < 4; p++) for (int h = 0; h < NH; h++) { const float f = std::min(.9999f, std::max(1e-4f, mu[e][p][h])), d = EC[e][p][h] - EM[e][p][h], m = 1 / (1 + std::exp(std::min(60.f, std::max(-60.f, lc0[e][p][h] + d / la)))), v = (1 - f) * EC[e][p][h] + f * EM[e][p][h], di = std::fabs(m - f) < .03f ? d : la * (std::log((1 - f) / f) - lc0[e][p][h]); mEC[e][p][h] = v + f * di; mEM[e][p][h] = v - (1 - f) * di; mV2[e][p][h] = V2[e][p][h]; }
+    const float la = unidad(); for (int e = 0; e < NE; e++) for (int p = 0; p < 4; p++) for (int h = 0; h < NH; h++) { const float f = std::min(.9999f, std::max(1e-4f, mu[e][p][h])), d = EC[e][p][h] - EM[e][p][h], m = 1 / (1 + std::exp(std::min(60.f, std::max(-60.f, lc0[e][p][h] + empuja(d / la, lc0[e][p][h], lejos(p)))))), v = (1 - f) * EC[e][p][h] + f * EM[e][p][h], di = std::fabs(m - f) < .03f ? d : la * deshace(std::log((1 - f) / f) - lc0[e][p][h], lc0[e][p][h], lejos(p)); mEC[e][p][h] = v + f * di; mEM[e][p][h] = v - (1 - f) * di; mV2[e][p][h] = V2[e][p][h]; }
     for (medias = 1; medias <= n; medias++) { cuentaMazo(J.cuantas, 5000 + medias, true); propaga(); for (int r = 0; r < RO; r++) for (int c = 0; c < 4; c++) contexto(r, c, J.it2, true); mus(1 - 2.f / (medias + 9)); if (habla) printf("  media %d W %.5f cambio %.4f t=%.0f\n", medias, gana(), cambio, reloj_()); }
   }
   // frecuencia de corte por posición en cada estado y prob. de que haya mus
