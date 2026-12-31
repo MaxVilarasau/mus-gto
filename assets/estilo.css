@@ -33,7 +33,9 @@ p { margin: 0 0 1em; } button, select, input { font: inherit; color: inherit; }
 .cabecera { display: flex; align-items: center; justify-content: space-between; gap: 24px; width: 100%; padding: 10px max(var(--borde), calc(50% - 768px + var(--borde))); position: sticky; top: 0; z-index: 15; background: var(--tapete) url(tapete.webp) 50% 0; box-shadow: 0 1px 0 rgba(20,14,6,.35), 0 9px 16px -6px rgba(12,18,12,.62); animation: asoma linear both; animation-timeline: scroll(root); animation-range: 0 48px; }
 @keyframes asoma { from { box-shadow: 0 1px 0 rgba(20,14,6,0), 0 9px 16px -6px rgba(12,18,12,0); } to { box-shadow: 0 1px 0 rgba(20,14,6,.35), 0 9px 16px -6px rgba(12,18,12,.62); } }
 .pie { width: 100%; max-width: 1536px; margin: 0 auto; }
-.marca { font: 700 32px/1 var(--lee); text-decoration: none; letter-spacing: -.01em; white-space: nowrap; }
+/* la marca: la cotorra del cuatro de copas diciendo «Mus GTO». Son dos dibujos, la cinta y el aro, para que el aro se columpie */
+.marca { position: relative; flex: none; margin: -8px 0 -8px -3px; font: 700 32px/1 var(--lee); text-decoration: none; white-space: nowrap; border-radius: 6px; } .marca img { display: block; width: auto; height: 60px; } .marca .aro { position: absolute; left: 0; top: 0; transform-origin: 36% 19%; }
+.marca:hover .aro, .marca:focus-visible .aro { animation: columpio 1.5s ease-in-out; } @keyframes columpio { 0%, to { transform: none; } 18% { transform: rotate(8deg); } 40% { transform: rotate(-6deg); } 62% { transform: rotate(3.5deg); } 82% { transform: rotate(-1.5deg); } }
 .nav { display: flex; gap: 6px; }
 .nav a { position: relative; isolation: isolate; display: flex; align-items: center; gap: 9px; padding: 9px 17px 9px 12px; text-decoration: none; font: 600 20.5px/1.2 var(--lee); border-radius: 7px; }
 .nav a:hover { background: rgba(242,228,194,.13); }
@@ -108,7 +110,7 @@ p { margin: 0 0 1em; } button, select, input { font: inherit; color: inherit; }
 
 @media (max-width: 760px) {
   body { font-size: 18.5px; padding-bottom: calc(68px + env(safe-area-inset-bottom)); }
-  html { scroll-padding-top: 20px; } .cabecera { justify-content: center; padding: 12px 16px 6px; position: relative; z-index: 5; background: none; box-shadow: none; animation: none; } .marca { font-size: 28px; }
+  html { scroll-padding-top: 20px; } .cabecera { justify-content: center; padding: 8px 16px 0; position: relative; z-index: 5; background: none; box-shadow: none; animation: none; } .marca { margin: 0; } .marca img { height: 52px; }
   .nav { position: fixed; left: 0; right: 0; bottom: 0; background: var(--hondo); padding: 5px 6px calc(5px + env(safe-area-inset-bottom)); gap: 4px; z-index: 20; box-shadow: 0 -1px 0 rgba(242,228,194,.18); }
   .nav a { flex: 1; flex-direction: column; gap: 0; padding: 7px 2px 8px; font-size: 15.5px; line-height: 1.15; } .nav .palo { width: 25px; height: 25px; }
   .lectura { font-size: 20px; } .envoltorio { padding-inline: 17px 18px; } .pliego { --k: .5; padding: 36px 24px 30px; margin: 12px auto 44px; } .titular { --k: .52; width: calc(100% - 40px); margin: 14px auto 36px; padding: 33px 14px 20px; } .pliego h3, .lectura h3 { font-size: 25px; }
@@ -116,8 +118,9 @@ p { margin: 0 0 1em; } button, select, input { font: inherit; color: inherit; }
   .mano4 { gap: 7px; } .mano4 > * { width: calc((100vw - 20px - 21px - 8px) / 4); max-width: 96px; } .dicho { min-width: 0; flex: 1; padding: 16px 10px 19px; font-size: 25px; } .mesa .acciones { width: 100%; }
   .pie { flex-direction: column; } .tabla table { font-size: 16.5px; } .tabla th, .tabla td { padding-right: 8px; } .tabla .n { padding-left: 8px; }
 }
+@media (min-width: 761px) and (max-width: 830px) { .cabecera { gap: 14px; } .nav { gap: 2px; } .nav a { padding-inline: 8px 12px; gap: 7px; } } /* tabletas de pie: el menú, más junto */
 @media (min-width: 1160px) and (max-height: 760px) { .indice-pag { font-size: 17.5px; line-height: 1.2; } .indice-pag a { padding: 4.5px 0; } }
-@media (min-width: 761px) and (max-height: 520px) { .cabecera { padding-block: 3px; } html { scroll-padding-top: 62px; } .indice-pag { top: 60px; } }
+@media (min-width: 761px) and (max-height: 520px) { .cabecera { padding-block: 3px; } .marca { margin-block: -2px; } .marca img { height: 49px; } html { scroll-padding-top: 62px; } .indice-pag { top: 60px; } }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } html { scroll-behavior: auto; } }
 
 /* piezas que comparten Jugar y GTO */
