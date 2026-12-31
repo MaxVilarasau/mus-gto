@@ -8,7 +8,7 @@ El equilibrio de Nash aplicado al mus, a 40 tantos y con 8 reyes. Un proyecto de
 
 - `index.html`: qué es el proyecto y por qué en el mus no existe un GTO puro.
 - `recursos.html`, `reglas.html`, `gto.html`: las reglas de La Federación de Mus (reglamento, versión 7) y la teoría, con los rangos de las 330 manos, qué cartas guardar y cuánto envidar en cada lance.
-- `jugar.html`: el entrenador. Enseña una situación (sitio, tanteo, lo que han dicho los demás, los mus que van y las cartas) y pide una sola decisión: mus, corto o cuánto se envida, con qué cartas quedarse o qué contestar en un lance. Quien da mus elige también el descarte, y se puntúan las dos cosas. La nota cuenta los cuatro lances.
+- `jugar.html`: el entrenador. Enseña una situación (sitio, tanteo, lo que han dicho los demás, los mus que van y las cartas) y pide una sola decisión: mus, corto o cuánto se envida, con qué cartas quedarse o qué contestar en un lance. Quien da mus elige también el descarte, y se puntúan las dos cosas. Cortar o dar mus se puntúa por las veces que se hace; lo demás, por los tantos que se pierden de media.
 - `naipes.html`: la baraja de 1860, carta a carta, cómo se ha digitalizado y cómo sale de ella el aspecto de la web.
 - `frases.html`: las frases célebres del mus y lo que quieren decir.
 - `mas.html`: aviso, preguntas, contacto y créditos.
@@ -24,7 +24,9 @@ python3 -m http.server
 
 ## El modelo, en corto
 
-Un equilibrio que parte de la costumbre de la mesa. Cada jugador empieza haciendo lo habitual (cuándo se corta, qué se tira, con qué se envida) y se aparta según lo que gana: cada opción pesa `costumbre × exp(valor / λ)`, con λ de 0,4 tantos en los envites, 1 al cortar y 0,3 al descartar. La costumbre al cortar y al descartar está ajustada a las [estadísticas que publica Ludoteka](https://www.ludoteka.com/juegos/poker-texas-holdem/mus-8-reyes/estadisticas) de su mus a 8 reyes por parejas (`solver/descartes.hpp`); en los envites no hay datos públicos y es un supuesto (`solver/nucleo.hpp`).
+Un equilibrio que parte de la costumbre de la mesa. Cada jugador empieza haciendo lo habitual (cuándo se corta, qué se tira, con qué se envida) y se aparta según lo que gana: cada opción pesa `costumbre × exp(valor / λ)`, con λ de 0,4 tantos en los envites, 1 al cortar (y al menos un 1 % de probabilidad de ganar el juego, porque con el marcador ya decidido un tanto no vale nada) y 0,3 al descartar.
+
+De costumbre se corta con treinta y una, con duples, con medias y con juego y pares, que son el 27 % de las manos. Si los cuatro hicieran justo eso habría mus de primeras el 28 % de las veces, como en las [partidas de Ludoteka](https://www.ludoteka.com/juegos/poker-texas-holdem/mus-8-reyes/estadisticas) a 8 reyes por parejas. Para dar mus con una de esas manos (el mus negro) la ventaja cuenta la mitad y, si a los otros les faltan más de cinco tantos, como mucho un tanto. Con las dos parejas a cinco tantos o menos del final, la costumbre pasa a mirar lo que vale la mano en ese tanteo (`costumbre`, en `modelo.hpp`). El descarte también está ajustado a Ludoteka (`descartes.hpp`); en los envites no hay datos públicos y es un supuesto (`nucleo.hpp`).
 
 Para repartir y para los empates, los sitios van en orden: mano, segundo, tercero y postre. Al hablar se va por parejas: mano, tercero, segundo y postre (`ORDEN`, en `nucleo.hpp`).
 
@@ -53,7 +55,7 @@ Otros programas de la carpeta:
 
 - `comprueba.cpp`: compara las tablas publicadas con manos nuevas.
 - `contrasta.cpp`: cuenta en el modelo lo mismo que publica Ludoteka, para ponerlo al lado.
-- `robusto.cpp`: repite la cuenta de cortar o dar mus en otras siete mesas, en las que se envida y se quiere de otra manera.
+- `robusto.cpp`: mira cuánto cambia lo que se corta en otras siete mesas, en las que se envida y se quiere de otra manera.
 - `mazo.cpp`: lo que vale cada descarte según las cartas que quedan, jugado con cartas de verdad.
 - `ases.cpp`: la pregunta de los ases, lance a lance.
 - `cert.cpp`: la solución que comprueba Lean.
