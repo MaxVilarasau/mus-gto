@@ -36,6 +36,9 @@
       const c = new Array(8).fill(0); r.forEach(x => c[x]++); const o = [];
       for (let k = 7; k >= 0; k--) if (c[k]) o.push((c[k] === 1 && k === 5 ? 'una' : C[c[k]]) + ' ' + N[k][c[k] > 1 ? 1 : 0]); return U.lista(o);
     },
+    // con qué se corta y cuánto, en palabras
+    conQue(h) { const f = Motor.rasgos(h), d = f.de === null ? '' : ['ases', 'cuatros', 'cincos', 'seises', 'sietes', 'sotas', 'caballos', 'reyes'][f.de]; return f.pts === 31 ? 'Con treinta y una' : f.pares === 'duples' ? 'Con duples' : f.pares === 'medias' ? `Con medias de ${d}` : f.juego && f.pares ? `Con juego y pareja de ${d}` : f.juego ? 'Con juego y sin pares' : f.pts === 30 ? `Con treinta al punto y ${f.pares ? `pareja de ${d}` : 'sin pares'}` : f.pares ? `Con pareja de ${d} y sin juego` : 'Sin pares ni juego'; },
+    cuanto: c => c >= .97 ? 'se corta siempre' : c >= .8 ? 'se corta casi siempre' : c >= .6 ? 'lo normal es cortar' : c > .4 ? 'unas veces se corta y otras se da mus' : c > .2 ? 'lo normal es dar mus' : c > .03 ? 'se da mus casi siempre' : 'se da mus siempre',
     // al entrar con #sección, los gráficos se pintan después y mueven la página: se vuelve a colocar si nadie la ha tocado
     salto() { if (U.tocado || !location.hash) return; const e = document.getElementById(location.hash.slice(1)); if (e) e.scrollIntoView({ behavior: 'instant' }); },
     guarda(o, media) { try { localStorage.setItem(o, JSON.stringify(media)); } catch (e) { /* sin almacenamiento, no pasa nada */ } },

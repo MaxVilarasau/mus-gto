@@ -51,10 +51,18 @@
     for (let r = 1; r < 5; r++) if (K[r]) { w *= K[r] >= 2 ? DP : DB; if (K[r] === 3) w *= 2; } return w;
   }
 
-  const M = { MANOS, PROB, CNT, PTS, LETRA, id, rango, rasgos, descartes, comb, cuenta, idx: null };
+  // clases de mano al cortar, igual que en el solver: 0 treinta y una, 1 duples, 2 medias de reyes o con juego, 3 otras medias, 4 juego con dos reyes, 5 con otras dos figuras y 6 con un par bajo.
+  // Con esas se corta de costumbre. Las demás: 7 treinta y dos y 8 otro juego, sin pares; 9 treinta al punto; 10 dos reyes, 11 otro par y 12 nada
+  const clase = h => { const r = rasgos(h), c = cuenta(h); if (r.pts === 31) return 0; if (r.pares === 'duples') return 1; if (r.pares === 'medias') return r.juego || c[7] === 3 ? 2 : 3; if (r.juego && r.pares) return r.reyes >= 2 ? 4 : r.de >= 5 ? 5 : 6; if (r.juego) return r.pts === 32 ? 7 : 8; return r.pts === 30 ? 9 : r.reyes >= 2 ? 10 : r.pares ? 11 : 12; }, CLASE = MANOS.map(clase);
+  // l: costumbre, en logit; d: tantos que gana cortar. Para dar mus con una mano de cortar (el mus negro) la ventaja cuenta la mitad y, si a los otros les faltan más de cinco tantos, como mucho un tanto
+  const negro = (d, lejos) => Math.max(d / 2, lejos ? -1 : -99), empuja = (l, d, lejos) => l + (l > 0 && d < 0 ? negro(d, lejos) : d), logit = x => Math.log(x / (1 - x)), prob = x => 1 / (1 + Math.exp(-x));
+  // de cuánto se corta con la ventaja d0 de la tabla, a cuánto se corta con otra ventaja d
+  const mueve = (c, d0, d, lejos) => { const x = logit(Math.min(.9997, Math.max(.0003, c))); let l = x - d0; if (d0 < 0 && x - negro(d0, lejos) > 0) l = x - negro(d0, lejos); return prob(empuja(l, d, lejos)); };
+
+  const M = { MANOS, PROB, CNT, PTS, LETRA, CLASE, id, rango, rasgos, descartes, comb, cuenta, mueve, idx: null };
   const raiz = (typeof document !== 'undefined' && document.currentScript ? document.currentScript.src : location.href).replace(/[^/]*$/, ''), base = raiz + 'datos/';
   const falla = r => { if (!r.ok) throw new Error('No se han podido cargar los datos (' + r.status + ')'); return r; };
-  let listo; M.cargar = () => listo || (listo = fetch(base + 'modelo.json?v=11').then(r => falla(r).json()).then(j => { M.idx = j; return j; }).catch(e => { listo = null; throw e; }));
+  let listo; M.cargar = () => listo || (listo = fetch(base + 'modelo.json?v=14').then(r => falla(r).json()).then(j => { M.idx = j; return j; }).catch(e => { listo = null; throw e; }));
 
   // en qué turno habla cada sitio (y qué sitio habla en cada turno: es lo mismo). Se habla por parejas: la mano, el tercero, el segundo y el postre
   M.turno = p => (M.idx && M.idx.orden || [0, 1, 2, 3])[p]; M.antes = p => [0, 1, 2, 3].filter(q => M.turno(q) < M.turno(p)).sort((a, b) => M.turno(a) - M.turno(b));
@@ -69,16 +77,16 @@
   // --- tablas por tanteo. Siete estados del mus: 0 con las primeras cartas; 1, 2 y 3 tras un mus, según queden muchas cartas en el mazo o pocas;
   // 4 y 5 tras dos mus, igual; 6 cuando se ha acabado el mazo y se ha vuelto a barajar
   const NE = 7, cache = new Map(), dd = x => String(x).padStart(2, '0'), TA = 4 * NH;
-  const bin = n => { if (!cache.has(n)) cache.set(n, fetch(base + n + '?v=11').then(r => falla(r).arrayBuffer()).then(b => ({ v: new Int16Array(b, 0, 20 * TA), x: new Uint16Array(b, 40 * TA, 416), c: new Uint8Array(b, 40 * TA + 832, 7 * TA), d: new Int8Array(b, 47 * TA + 832, 6 * TA) })).catch(e => { cache.delete(n); throw e; })); return cache.get(n); };
+  const bin = n => { if (!cache.has(n)) cache.set(n, fetch(base + n + '?v=14').then(r => falla(r).arrayBuffer()).then(b => ({ v: new Int16Array(b, 0, 20 * TA), x: new Uint16Array(b, 40 * TA, 416), c: new Uint8Array(b, 40 * TA + 832, 7 * TA), d: new Int8Array(b, 47 * TA + 832, 6 * TA) })).catch(e => { cache.delete(n); throw e; })); return cache.get(n); };
   function tramo(x) { const G = M.idx.G; let i = 0; while (i + 1 < G.length && G[i + 1] <= x) i++; const i2 = Math.min(i + 1, G.length - 1); return [i, i2, i2 > i ? (x - G[i]) / (G[i2] - G[i]) : 0]; }
-  // a: tantos de la pareja mano; b: los de la otra. Todo en probabilidad de ganar el juego, por posición y mano
+  // a: tantos de la pareja mano; b: los de la otra. Todo en probabilidad de ganar el juego, por posición y mano. paso: lo que hay que ganar para salirse de la costumbre al cortar
   M.tablas = async function (a, b, corrido) {
     await M.cargar(); const G = M.idx.G, L = [];
     if (corrido) L.push([bin('m-primera.bin'), 1]);
     else { const [i, i2, u] = tramo(a), [j, j2, v] = tramo(b); for (const [x, wx] of u > 0 ? [[i, 1 - u], [i2, u]] : [[i, 1]]) for (const [y, wy] of v > 0 ? [[j, 1 - v], [j2, v]] : [[j, 1]]) L.push([bin(`m-${dd(G[x])}-${dd(G[y])}.bin`), wx * wy]); }
     const s = new Float32Array(20 * TA), lo = new Float32Array(NE * TA), de = new Float32Array(6 * TA), x = new Float32Array(416);
     for (const [p, w] of L) { const f = await p; for (let i = 0; i < s.length; i++) s[i] += w * f.v[i]; for (let i = 0; i < lo.length; i++) lo[i] += w * f.c[i]; for (let i = 0; i < de.length; i++) de[i] += w * f.d[i]; for (let i = 0; i < 416; i++) x[i] += w * f.x[i] / 1000; }
-    const W0 = corrido ? M.idx.Wp : M.W(a, b), esc = Math.min(TOPE, uno(a, b)), trozo = (i, n) => Array.from(x.subarray(i, i + n)), t = { a, b, corrido: !!corrido, esc, ec: [], em: [], v2: [null], mu: [], dif: [null], mazo: [], monton: [], pide: [], quedan: trozo(392, 7), junto: [] };
+    const W0 = corrido ? M.idx.Wp : M.W(a, b), esc = Math.min(TOPE, uno(a, b)), trozo = (i, n) => Array.from(x.subarray(i, i + n)), t = { a, b, corrido: !!corrido, esc, paso: Math.max(.01, esc), ec: [], em: [], v2: [null], mu: [], dif: [null], mazo: [], monton: [], pide: [], quedan: trozo(392, 7), junto: [] };
     const saca = k => { const o = new Float32Array(TA); for (let p = 0; p < 4; p++) for (let h = 0; h < NH; h++) o[p * NH + h] = Math.min(1, Math.max(0, (p % 2 ? 1 - W0 : W0) + s[k * TA + p * NH + h] / 400 * esc)); return o; };
     for (let e = 0; e < NE; e++) { t.ec.push(saca(e)); t.em.push(saca(NE + e)); if (e) { t.v2.push(saca(2 * NE + e - 1)); t.dif.push(de.slice((e - 1) * TA, e * TA).map(y => y / 60 * esc)); } t.mu.push(Float32Array.from({ length: TA }, (_, i) => 1 / (1 + Math.exp(lo[e * TA + i] / 255 * 16 - 8)))); // mu: prob. de dar mus
       t.mazo.push(trozo(e * 8, 8)); t.monton.push([0, 1, 2, 3].map(p => trozo(56 + (e * 4 + p) * 8, 8))); t.pide.push([0, 1, 2, 3].map(p => [0, ...trozo(280 + (e * 4 + p) * 4, 4)])); }
@@ -136,10 +144,12 @@
   // --- envites: los resuelve un obrero, para no parar la página
   let ob = null, num = 0; const espera = new Map();
   M.mesa = async function (op, x) {
-    await M.cargar(); if (!ob) { ob = new Worker(raiz + 'obrero.js?v=11'); const cae = m => { espera.forEach(e => e.no(new Error(m))); espera.clear(); ob = null; }; ob.onmessage = ({ data: d }) => { const e = espera.get(d.n); espera.delete(d.n); if (e) d.error ? e.no(new Error(d.error)) : e.si(d.r); }; ob.onerror = () => cae('No se ha podido cargar el motor de envites'); ob.postMessage({ n: 0, op: 'inicia', x: { W: M.idx.W.flat(), orden: M.idx.orden || [0, 1, 2, 3], tirar: habito() } }); }
+    await M.cargar(); if (!ob) { ob = new Worker(raiz + 'obrero.js?v=14'); const cae = m => { espera.forEach(e => e.no(new Error(m))); espera.clear(); ob = null; }; ob.onmessage = ({ data: d }) => { const e = espera.get(d.n); espera.delete(d.n); if (e) d.error ? e.no(new Error(d.error)) : e.si(d.r); }; ob.onerror = () => cae('No se ha podido cargar el motor de envites'); ob.postMessage({ n: 0, op: 'inicia', x: { W: M.idx.W.flat(), orden: M.idx.orden || [0, 1, 2, 3], tirar: habito() } }); }
     const n = ++num; return new Promise((si, no) => { espera.set(n, { si, no }); ob.postMessage({ n, op, x }); });
   };
 
+  // cortar o dar mus no se puntúa por tantos, sino por las veces que se hace eso con esas cartas, en ese sitio y con ese tanteo: por encima de dos de cada cinco no hay falta; por debajo de una de cada cinco, sí
+  M.falta = f => { const x = Math.log((1 - f) / Math.max(.001, f)); return x <= .41 ? 0 : x < 1.386 ? .2 + (x - .41) * .3 : .5 + (x - 1.386) * 1.25; };
   // nota de 0 a 100 según los tantos que se dejan en la mesa. Por debajo de medio tanto, es cuestión de estilo
   M.POCO = .5; M.nota = L => Math.round(100 * Math.exp(-Math.max(0, L - .2) / 1.4));
   M.nivel = n => n >= 97 ? 'optimo' : n >= 80 ? 'bien' : n >= 40 ? 'flojo' : 'error';
