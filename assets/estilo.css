@@ -90,9 +90,9 @@ p { margin: 0 0 1em; } button, select, input { font: inherit; color: inherit; }
 
 /* portada: el título, cuatro cartas abiertas en abanico y las dos entradas */
 .mesa { position: relative; overflow: hidden; display: flex; flex-direction: column; align-items: center; padding: 0 16px 44px; text-align: center; }
-/* el abanico: todas las cartas giran sobre el mismo punto, por debajo de la mano, y la primera va delante. --w es el ancho de una carta */
+/* el abanico: todas las cartas giran sobre el mismo punto, por debajo de la mano, y cada una tapa a la de su izquierda: la última se ve entera. --w es el ancho de una carta */
 .abierta { --w: clamp(90px, 20.6vh, 206px); position: relative; width: calc(3.48 * var(--w)); height: calc(1.9 * var(--w)); max-width: 100%; }
-.abierta .naipe { position: absolute; left: calc(50% - var(--w) / 2); top: calc(.03 * var(--w)); width: var(--w); transform-origin: 50% calc(5.33 * var(--w)); transform: rotate(var(--g)); } .abierta .naipe:nth-child(1) { --g: -13.6deg; z-index: 4; } .abierta .naipe:nth-child(2) { --g: -4.6deg; z-index: 3; } .abierta .naipe:nth-child(3) { --g: 4.4deg; z-index: 2; } .abierta .naipe:nth-child(4) { --g: 13.4deg; z-index: 1; }
+.abierta .naipe { position: absolute; left: calc(50% - var(--w) / 2); top: calc(.03 * var(--w)); width: var(--w); transform-origin: 50% calc(5.33 * var(--w)); transform: rotate(var(--g)); } .abierta .naipe:nth-child(1) { --g: -13.6deg; } .abierta .naipe:nth-child(2) { --g: -4.6deg; } .abierta .naipe:nth-child(3) { --g: 4.4deg; } .abierta .naipe:nth-child(4) { --g: 13.4deg; }
 .mano4 { display: flex; justify-content: center; gap: 12px; } .mano4 > * { width: clamp(74px, 8.6vw, 122px); flex: none; }
 .mesa .acciones { margin-top: 22px; }
 
